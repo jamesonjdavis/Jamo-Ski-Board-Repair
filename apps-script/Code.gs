@@ -17,50 +17,69 @@ function doPost(e) {
     var data = JSON.parse(e.postData.contents);
     // Hidden "website" field is left empty by people and filled in by spam bots.
     if (data.website) return reply_({ ok: true });
-
-    var photoLinks = savePhotos_(data.photos || [], data.name);
-    var sheet = getSheet_();
-    var lock = LockService.getScriptLock();
-    lock.waitLock(10000);
-    try {
-      var ref = { used: "", by: "", code: "", discount: 0, note: "" };
-      if (data.type !== "photos") {
-        addHeardHeader_(sheet);
-        ref = handleReferral_(sheet, data);
-        // The site shows 15% off whenever a code is typed. Only a valid friend's code keeps it.
-        var full = Number(data.subtotal);
-        if (isFinite(full) && full > 0) {
-          ref.discount = ref.eligible ? Math.round(full * ref.rate * 100) / 100 : 0;
-          data.total = usd_(full - ref.discount);
-        }
-      }
-      sheet.appendRow(cells_([
-        new Date(),
-        data.type === "photos" ? "Photo check" : "Booking",
-        clean_(data.name),
-        clean_(data.phone),
-        clean_(data.day),
-        clean_(data.time),
-        clean_(data.method),
-        clean_(data.address),
-        clean_(data.order),
-        clean_(data.total),
-        clean_(data.notes),
-        photoLinks.join("\n"),
-        "New", "", "", "",
-        ref.used, ref.by, ref.code, ref.discount || "",
-        clean_(data.heard)
-      ]));
-    } finally {
-      lock.releaseLock();
-    }
-
-    sendAlert_(data, photoLinks, sheet, ref);
+    var result = saveRequest_(data, false);
     pushAlert_(data);
-    return reply_({ ok: true, code: ref.code, discount: ref.discount, total: clean_(data.total), refNote: ref.note });
+    return reply_(result);
   } catch (err) {
     return reply_({ ok: false, error: String(err) });
   }
+}
+
+// Saves a website request or a booking Jamo typed in himself (byOwner) to the Requests tab
+// and emails the alert. The alert's "New Booking" subject is what starts the iPhone auto-text.
+function saveRequest_(data, byOwner) {
+  var photoLinks = savePhotos_(data.photos || [], data.name);
+  var sheet = getSheet_();
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  var ref = { used: "", by: "", code: "", discount: 0, note: "" };
+  try {
+    if (data.type !== "photos") {
+      addHeardHeader_(sheet);
+      ref = handleReferral_(sheet, data);
+      // The site shows 15% off whenever a code is typed. Only a valid friend's code keeps it.
+      var full = Number(data.subtotal);
+      if (isFinite(full) && full > 0) {
+        ref.discount = ref.eligible ? Math.round(full * ref.rate * 100) / 100 : 0;
+        data.total = usd_(full - ref.discount);
+      }
+    }
+    sheet.appendRow(cells_([
+      new Date(),
+      data.type === "photos" ? "Photo check" : "Booking",
+      clean_(data.name),
+      clean_(data.phone),
+      clean_(data.day),
+      clean_(data.time),
+      clean_(data.method),
+      clean_(data.address),
+      clean_(data.order),
+      clean_(data.total),
+      clean_(data.notes),
+      photoLinks.join("\n"),
+      // "Booked" also tells the auto-text to say the time is set instead of "I'll text you to confirm".
+      byOwner ? "Booked" : "New", "", "", "",
+      ref.used, ref.by, ref.code, ref.discount || "",
+      clean_(data.heard)
+    ]));
+  } finally {
+    lock.releaseLock();
+  }
+  sendAlert_(data, photoLinks, sheet, ref, byOwner);
+  return { ok: true, code: ref.code, discount: ref.discount, total: clean_(data.total), refNote: ref.note };
+}
+
+// Jamo's > Add a booking: a form for people who text instead of using the website.
+// Any day and time can be picked. Saving it sends the customer the usual confirmation text.
+function showAddBooking() {
+  var html = HtmlService.createHtmlOutput(ADD_BOOKING_HTML).setWidth(460).setHeight(640);
+  SpreadsheetApp.getUi().showModalDialog(html, "Add a booking");
+}
+
+function addBookingFromSheet(data) {
+  if (!String(data.name || "").trim() || !digits_(data.phone)) throw new Error("Name and phone are required.");
+  data.type = "booking";
+  return saveRequest_(data, true);
 }
 
 // Opening the web app URL in a browser shows it's running.
@@ -83,10 +102,10 @@ function doGet(e) {
       if (r[1] === "Booking" && r[3] && !r[15]) {
         sheet.getRange(i + 2, 16).setValue(new Date());
         var first = String(r[2]).split(" ")[0];
-        var msg = "Hi " + first + "! It's Jamo from Jamo's Ski & Snowboard Repair. Got your booking request for " +
+        var msg = "Hi " + first + "! It's Jamo from Jamo's Ski & Snowboard Repair. " + (r[12] === "Booked" ? "You're booked for " : "Got your booking request for ") +
           asDay_(r[4]) + ", " + r[5] + ":\n" + r[8] + "\nEstimated total: " + (typeof r[9] === "number" ? "$" + r[9] : r[9]) +
           (r[19] ? " (includes your " + usd_(Number(r[19])) + " discount)" : "") +
-          "\nI'll text you soon to confirm your time." +
+          (r[12] === "Booked" ? "\nYou're all set, see you then!" : "\nI'll text you soon to confirm your time.") +
           (r[18] ? "\n\nYour referral code is " + r[18] + ". Share it with friends and you get $" + REFERRAL_REWARD + " back every time someone new books with it!" : "");
         return reply_({ ok: true, name: first, phone: String(r[3]), message: msg });
       }
@@ -215,6 +234,8 @@ function getSheet_() {
 // Adds a "Jamo's" menu to the sheet.
 function onOpen() {
   SpreadsheetApp.getUi().createMenu("Jamo's")
+    .addItem("Add a booking", "showAddBooking")
+    .addSeparator()
     .addItem("Set up money tracking", "setupMoneyTracking")
     .addItem("Set up auto-text", "setupAutoText")
     .addItem("Set up phone alerts", "setupPhoneAlerts")
@@ -348,12 +369,12 @@ function savePhotos_(photos, name) {
   });
 }
 
-function sendAlert_(data, photoLinks, sheet, ref) {
+function sendAlert_(data, photoLinks, sheet, ref, byOwner) {
   var kind = data.type === "photos" ? "Photo check" : "Booking";
   // Subject starts with the phone number so a phone automation can read it.
   var subject = clean_(data.phone) + " | New " + kind + " from " + clean_(data.name);
   var lines = [
-    kind + " request from the website",
+    byOwner ? "Booking you added in the Sheet (the customer's confirmation text is on its way)" : kind + " request from the website",
     "",
     "Name: " + clean_(data.name),
     "Phone: " + clean_(data.phone)
@@ -382,3 +403,94 @@ function cells_(row) {
 function reply_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
+
+// The "Add a booking" form (Jamo's menu). Prices match the website; the total can be changed by hand.
+var ADD_BOOKING_HTML = `<!DOCTYPE html><html><head><base target="_top"><style>
+body{font:14px Arial,sans-serif;color:#12293b;margin:0;padding:4px 2px}
+label{display:block;font-weight:bold;margin:10px 0 3px}
+input,select,textarea{width:100%;box-sizing:border-box;padding:6px;font:inherit;border:1px solid #b8c4ce;border-radius:4px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.item{border:1px solid #d5dde3;border-radius:6px;padding:4px 8px 8px;margin-top:8px;position:relative}
+.item label{margin-top:6px}
+.x{position:absolute;right:6px;top:4px;border:0;background:none;color:#b33;cursor:pointer;font-size:16px;width:auto}
+.check{display:flex;gap:6px;align-items:center;font-weight:bold;margin-top:10px}.check input{width:auto}
+button{padding:8px 14px;border:0;border-radius:4px;font:inherit;cursor:pointer}
+.add{background:#e6eef4;color:#12293b;margin-top:8px}
+.save{background:#f2b632;color:#12293b;font-weight:bold;width:100%;margin-top:14px;padding:10px}
+.fine{font-weight:normal;color:#5b6b78;font-size:12px}
+#msg{margin-top:10px;white-space:pre-line}.err{color:#b33}.ok{color:#1d6b3a}
+</style></head><body>
+<label for="name">Name</label><input id="name">
+<label for="phone">Phone</label><input id="phone" type="tel">
+<div class="row"><div><label for="day">Date</label><input id="day" type="date"></div>
+<div><label for="time">Time</label><input id="time" type="time" step="900"></div></div>
+<label>Gear and services</label><div id="items"></div>
+<button class="add" type="button" onclick="addItem()">+ Add another pair or board</button>
+<label class="check"><input id="pickup" type="checkbox" onchange="pickupChanged()"> Pickup &amp; drop-off (+$20)</label>
+<div id="addr-box" hidden><label for="addr">Pickup address</label><input id="addr"></div>
+<label for="total">Total before any code <span class="fine">(fills in by itself, change it if you agreed on a different price)</span></label>
+<input id="total" type="number" min="0" step="0.01" oninput="this.dataset.edited=1">
+<label for="ref">Referral or promo code <span class="fine">(optional)</span></label><input id="ref" style="text-transform:uppercase">
+<label for="heard">How did you hear about us?</label>
+<select id="heard" onchange="document.getElementById('heard-other-box').hidden=this.value!=='Other'">
+<option value="">Pick one</option><option>Instagram</option><option>Facebook</option><option>Nextdoor</option><option>TikTok</option>
+<option>Google search</option><option>Flyer or QR code</option><option>A friend</option><option>@vilgolfs</option>
+<option>The Peaked in College Show</option><option>Texted Jamo</option><option value="Other">Somewhere else</option></select>
+<div id="heard-other-box" hidden><label for="heard-other">Where?</label><input id="heard-other"></div>
+<label for="notes">Notes <span class="fine">(optional)</span></label><textarea id="notes" rows="2"></textarea>
+<button class="save" id="save" type="button" onclick="save()">Save and send confirmation text</button>
+<div id="msg"></div>
+<script>
+var SERVICES=[["Clean, wax & sharpen",30,1],["P-Tex base repair",20,0],["Epoxy top repair",20,0],["The Ultra (everything)",50,1],["Season Opener (clean, wax & sharpen)",25,1],["Season Pass",100,1]];
+var WAXES=[["Universal wax",0],["Bone Chilling Cold 0-14F wax",5],["It's Kinda Cold Out Today 10-21F wax",5],["It's Kind of Hot Today 25-39F wax",5],["Watch Out for Rocks 32-50F wax",5]];
+var $=function(id){return document.getElementById(id)};
+function opts(list){return list.map(function(o,i){return '<option value="'+i+'">'+o[0]+(o[1]?' ($'+o[1]+')':'')+'</option>'}).join('')}
+function addItem(){
+  var d=document.createElement('div');d.className='item';
+  d.innerHTML='<button type="button" class="x" title="Remove">&times;</button><div class="row"><div><label>Gear</label><select class="gear"><option>Skis</option><option>Snowboard</option></select></div>'+
+    '<div><label>Service</label><select class="svc">'+opts(SERVICES)+'</select></div></div><div class="waxbox"><label>Wax</label><select class="wax">'+opts(WAXES)+'</select></div>';
+  d.querySelector('.x').onclick=function(){d.remove();update()};
+  d.querySelectorAll('select').forEach(function(s){s.onchange=update});
+  $('items').appendChild(d);update();
+}
+function money(n){return '$'+(n%1?n.toFixed(2):n)}
+function lines(){
+  var out=[];
+  document.querySelectorAll('.item').forEach(function(d){
+    var s=SERVICES[d.querySelector('.svc').value],w=WAXES[d.querySelector('.wax').value];
+    d.querySelector('.waxbox').hidden=!s[2];
+    var price=s[1]+(s[2]?w[1]:0);
+    out.push({text:'- '+d.querySelector('.gear').value+': '+s[0]+(s[2]?', '+w[0]:'')+' ('+money(price)+')',price:price});
+  });
+  if($('pickup').checked)out.push({text:'- Pickup & dropoff ($20)',price:20});
+  return out;
+}
+function update(){if(!$('total').dataset.edited)$('total').value=lines().reduce(function(a,l){return a+l.price},0)}
+function pickupChanged(){$('addr-box').hidden=!$('pickup').checked;update()}
+function nice(){
+  var p=$('day').value.split('-'),d=new Date(p[0],p[1]-1,p[2]);
+  var day=d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+  var t=$('time').value.split(':'),h=+t[0];
+  return {day:day,time:((h+11)%12+1)+':'+t[1]+' '+(h<12?'AM':'PM')};
+}
+function save(){
+  var m=$('msg');m.className='err';
+  if(!$('name').value.trim()||$('phone').value.replace(/\\D/g,'').length<10){m.textContent='Add a name and a 10-digit phone number.';return}
+  if(!$('day').value||!$('time').value){m.textContent='Pick a date and time.';return}
+  if(!document.querySelectorAll('.item').length){m.textContent='Add at least one service.';return}
+  var when=nice(),total=Number($('total').value)||0,h=$('heard').value;
+  if(h==='Other')h='Other: '+$('heard-other').value.trim();
+  var data={name:$('name').value.trim(),phone:$('phone').value.trim(),day:when.day,time:when.time,
+    method:$('pickup').checked?'Pickup':'Drop-off',address:$('pickup').checked?$('addr').value.trim():'',
+    order:lines().map(function(l){return l.text}).join('\\n'),subtotal:total,total:money(total),
+    referral:$('ref').value.trim(),heard:h,notes:$('notes').value.trim()};
+  $('save').disabled=true;m.className='';m.textContent='Saving...';
+  google.script.run.withSuccessHandler(function(r){
+    m.className='ok';
+    m.textContent='Saved for '+when.day+', '+when.time+'. Total '+r.total+(r.discount?' (after '+money(r.discount)+' off)':'')+
+      (r.refNote?'\\n'+r.refNote:'')+'\\nTheir referral code: '+r.code+'\\nThe confirmation text goes out with your next auto-text check.';
+    $('save').textContent='Saved';
+  }).withFailureHandler(function(e){m.className='err';m.textContent='Did not save: '+e.message;$('save').disabled=false}).addBookingFromSheet(data);
+}
+addItem();
+</script></body></html>`;

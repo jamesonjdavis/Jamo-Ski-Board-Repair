@@ -20,7 +20,7 @@
     { id: "opener", name: "Season Opener", price: 25, includes: ["tune"], blurb: "Start the season fast: a full clean, a hot wax and sharp edges." }
   ];
   var SEASON = 100;
-  var PICKUP = 15;
+  var PICKUP = 20;
   var PHONE = "+17205458843";
   // Paste the Google Apps Script web app URL here to turn on online booking and photo sending.
   // While it's empty, the forms fall back to "text it to Jamo".
