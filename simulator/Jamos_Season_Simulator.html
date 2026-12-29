@@ -1,0 +1,1097 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jamo's Season Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Same look as jamoskiandboard.com: warm paper and ink, mountain blues, pine and sunset coral, gold only on the main button.
+   Archivo for headings and numbers, Outfit for everything else. Fonts fall back to system fonts when offline. */
+:root{
+  --paper:#f4f2ed; --surface:#fbfaf7; --field:#fff; --ink:#13202a; --muted:#5b6670; --line:#dcd8cf; --line-strong:#b8b3a8;
+  --accent:#f2c14e; --accent-hover:#f7d06f; --on-accent:#13202a;
+  --alpine:#2b5f8a; --alpine-block:#1f4a6e; --pine:#2f6b52; --glow:#a3432a;
+  --sky-tint:#e3edf3; --pine-tint:#e2ede6; --glow-tint:#f9e9df; --glow-line:#efcbb8;
+  --display:"Archivo","Helvetica Neue",Arial,sans-serif; --sans:"Outfit","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --sky:linear-gradient(180deg,#1b4db3 0%,#2560c4 34%,#2f6dcc 58%,#5f9fe2 80%,#a6cff1 100%);
+  --sun:radial-gradient(circle,#fffdf4 0 16%,rgba(255,241,204,.55) 28%,rgba(255,241,204,0) 68%);
+  --glass:rgba(22,62,138,.86); --glass-line:rgba(255,255,255,.2);
+  --far-l:#aabbcd; --far-r:#8ea2bb; --farcap-l:#ebf1f7; --farcap-r:#dae4ef; --mid-l:#8297ac; --mid-r:#6d839a; --midcap-l:#dfe7ef; --midcap-r:#cad7e4;
+  --rock-l:#bb6c46; --rock-r:#a45b3c; --ta-l:#2a5540; --ta-r:#234837; --tb-l:#457548; --tb-r:#39653f; --tc-l:#879954; --tc-r:#73864a;
+  --td-l:#cb773a; --td-r:#b76632; --te:#eeeae0; --trunk:#5b4636; --floor:#24453a; --snow-shade:#dde5ea; --m-snow:var(--paper);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+h1,h2{font-family:var(--display);font-weight:650;letter-spacing:-.02em;line-height:1.1;margin:0}
+em{font-style:normal}
+
+/* Header: sky and mountains from the website */
+.scene{position:relative;overflow:hidden;isolation:isolate;background:var(--sky);color:#fff}
+.range{position:absolute;inset:0;z-index:0;pointer-events:none}
+.range::before{content:"";position:absolute;width:11rem;aspect-ratio:1;left:72%;top:16%;translate:-50% -50%;border-radius:50%;background:var(--sun)}
+.range .layer{position:absolute;inset:0;width:100%;height:100%;max-width:none;overflow:visible}
+.range .l-snow{height:calc(100% + 1px)}
+.far-l{fill:var(--far-l)}.far-r{fill:var(--far-r)}.farcap-l{fill:var(--farcap-l)}.farcap-r{fill:var(--farcap-r)}
+.mid-l{fill:var(--mid-l)}.mid-r{fill:var(--mid-r)}.midcap-l{fill:var(--midcap-l)}.midcap-r{fill:var(--midcap-r)}
+.rock-l{fill:var(--rock-l)}.rock-r{fill:var(--rock-r)}
+.ta-l{fill:var(--ta-l)}.ta-r{fill:var(--ta-r)}.tb-l{fill:var(--tb-l)}.tb-r{fill:var(--tb-r)}
+.tc-l{fill:var(--tc-l)}.tc-r{fill:var(--tc-r)}.td-l{fill:var(--td-l)}.td-r{fill:var(--td-r)}
+.te{fill:none;stroke:var(--te);stroke-width:3;stroke-linecap:round}.trunk{fill:var(--trunk)}.floor{fill:var(--floor)}
+.hi{fill:#fff;opacity:.1}.lo{fill:#0b1a2a;opacity:.14}
+.m-snow{fill:var(--m-snow)}.m-snow-shade{fill:var(--snow-shade)}
+.hero{position:relative;z-index:2;max-width:1500px;margin:0 auto;padding:clamp(6rem,11vw,9rem) 24px clamp(7rem,12vw,10rem)}
+.head-card{max-width:760px;background:var(--glass);border:1px solid var(--glass-line);border-radius:10px;padding:clamp(1.3rem,3vw,2.2rem);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 18px 40px -24px rgba(8,20,40,.6)}
+.brand{display:flex;align-items:center;gap:.8rem;margin-bottom:1.1rem}
+.brand img{width:46px;height:46px;border-radius:50%;background:#fff;padding:3px}
+.brand strong{display:block;font:600 1.15rem/1.1 var(--display);letter-spacing:-.01em}
+.brand small{display:block;font:500 .7rem/1.5 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:#dce8f8}
+.scene h1{font-size:clamp(1.8rem,3.6vw,2.7rem);max-width:22ch}
+.scene h1 em{color:#ffd66e}
+.lede{margin:.9rem 0 0;color:#dce8f8;font-size:1.05rem;max-width:44rem}
+
+/* Sticky section links */
+nav{display:flex;gap:.25rem .7rem;flex-wrap:wrap;padding:12px 24px;background:rgba(244,242,237,.94);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);justify-content:center}
+nav a{display:inline-flex;align-items:center;gap:.45rem;color:var(--ink);text-decoration:none;font-size:.875rem;font-weight:500;padding:.4rem .85rem .4rem .45rem;border-radius:999px}
+nav a:hover{background:#fff}
+nav a .num{display:inline-grid;place-items:center;width:1.4rem;height:1.4rem;border-radius:50%;background:var(--sky-tint);color:var(--alpine-block);font-size:.72rem;font-weight:600}
+nav a.on{background:var(--ink);color:#fff}
+nav a.on .num{background:var(--accent);color:var(--ink)}
+
+.layout{display:grid;grid-template-columns:370px 1fr;gap:22px;padding:22px 24px;max-width:1500px;margin:0 auto}
+@media (max-width:980px){.layout{grid-template-columns:1fr;padding:16px}}
+main,aside{min-width:0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:clamp(16px,2vw,24px)}
+section.panel{margin-bottom:22px}
+.panel h2{font-size:1.45rem;margin:0 0 6px}
+.panel h3{margin:18px 0 6px;font:600 1.1rem/1.3 var(--sans);letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:.95rem;margin:0 0 14px;max-width:62rem}
+.eyebrow{font:500 .72rem/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+aside .panel{position:sticky;top:62px;max-height:calc(100vh - 80px);overflow:auto}
+@media (max-width:980px){aside .panel{position:static;max-height:none}}
+
+/* Levers */
+.lever{border-top:1px solid var(--line);padding:14px 0 12px}
+.lever:first-of-type{border-top:0}
+.lever .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.lever label{font-weight:600}
+.lever .val{font:600 1.05rem/1 var(--display);color:var(--alpine);font-variant-numeric:tabular-nums;white-space:nowrap}
+.lever input[type=range]{width:100%;accent-color:var(--alpine);margin:8px 0 2px}
+.lever .scale{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted)}
+.why{font-size:.84rem;color:var(--muted);margin-top:6px;line-height:1.5}
+.why b{color:var(--ink);font-weight:600}
+.tag{display:inline-block;font:600 .66rem/1.6 var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:0 7px;border-radius:999px;margin-right:5px;vertical-align:1px}
+.tag.ledger{background:var(--pine-tint);color:var(--pine)}
+.tag.owner{background:var(--sky-tint);color:var(--alpine-block)}
+.tag.est{background:var(--glow-tint);color:var(--glow)}
+.reset{font:inherit;font-size:.75rem;color:var(--alpine);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+
+/* Buttons, like the website: pills, gold only for the main action */
+.btns{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.b{display:inline-flex;align-items:center;gap:.4rem;text-decoration:none;font:500 .95rem/1.1 var(--sans);border-radius:999px;border:1px solid var(--line-strong);background:transparent;color:var(--ink);padding:.7rem 1.25rem;min-height:2.6rem;cursor:pointer;transition:background .15s,border-color .15s}
+.b:hover{border-color:var(--ink);background:#fff}
+.b.main{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.b.main:hover{background:var(--accent-hover)}
+.b.blue{background:var(--ink);border-color:var(--ink);color:#fff}
+.b.blue:hover{background:var(--alpine-block)}
+.b:disabled{opacity:.45;cursor:default}
+.seed{display:flex;align-items:center;gap:8px;font-size:.9rem;color:var(--muted)}
+.seed input,select,.tv input,.assume input{font:inherit;font-size:.92rem;padding:.5rem .7rem;border:1px solid var(--line-strong);border-radius:8px;background:var(--field);color:var(--ink)}
+.seed input{width:96px}
+select{padding-right:2rem}
+.status{font-size:.9rem;color:var(--muted);margin-top:10px}
+
+/* Results */
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:14px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi .n{font:600 1.55rem/1.15 var(--display);letter-spacing:-.01em;color:var(--ink);font-variant-numeric:tabular-nums}
+.kpi .l{font-size:.78rem;color:var(--muted);margin-top:2px}
+.kpi.good{background:var(--pine-tint);border-color:transparent}.kpi.good .n{color:var(--pine)}
+.kpi.warn{background:#fbf1d6;border-color:transparent}.kpi.warn .n{color:#8a5a00}
+.kpi.bad{background:var(--glow-tint);border-color:var(--glow-line)}.kpi.bad .n{color:var(--glow)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+@media (max-width:1200px){.grid2{grid-template-columns:1fr}}
+.chart{position:relative;width:100%;min-width:0;overflow:hidden}
+.chart canvas{position:absolute;left:0;top:0;display:block}
+[hidden]{display:none!important}
+.grid2>*{min-width:0}
+.layout.full{grid-template-columns:1fr}
+.layout.full aside{display:none}
+.next{display:flex;justify-content:flex-end;gap:10px;margin:-6px 0 22px}
+.scene.compact .hero{padding:1.4rem 24px 4.4rem}
+.scene.compact .lede{display:none}
+.scene.compact h1{font-size:clamp(1.1rem,2vw,1.4rem);max-width:none}
+.scene.compact .head-card{padding:1rem 1.3rem;max-width:860px}
+.scene.compact .brand{margin-bottom:.45rem}
+.howto{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:6px}
+.howto a{display:block;text-decoration:none;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.howto a:hover{border-color:var(--ink)}
+.howto b{display:flex;align-items:center;gap:.5rem;font:600 1.02rem/1.3 var(--display)}
+.howto b .num{display:inline-grid;place-items:center;width:1.5rem;height:1.5rem;border-radius:50%;background:var(--accent);font:600 .75rem/1 var(--sans)}
+.howto span{display:block;color:var(--muted);font-size:.86rem;margin-top:4px}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
+.snowbtn{margin-left:.5rem;font:500 .85rem/1 var(--sans);border:1px solid var(--line-strong);background:transparent;color:var(--ink);border-radius:999px;padding:.45rem .85rem;cursor:pointer}
+.snowbtn[aria-pressed="false"]{opacity:.6}
+.range .layer{will-change:transform}
+.stormtag{display:inline-block;margin-left:.4rem;padding:1px 8px;border-radius:999px;background:var(--sky-tint);color:var(--alpine-block);font-weight:600;animation:pop .35s ease-out}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+.kpi{animation:rise .45s ease-out both}
+.kpi:nth-child(2){animation-delay:.05s}.kpi:nth-child(3){animation-delay:.1s}.kpi:nth-child(4){animation-delay:.15s}.kpi:nth-child(5){animation-delay:.2s}.kpi:nth-child(6){animation-delay:.25s}.kpi:nth-child(7){animation-delay:.3s}
+@keyframes rise{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+[data-page]:not([hidden]){animation:fadein .3s ease-out}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.kpi,[data-page]:not([hidden]),.stormtag{animation:none}}
+.rackwrap{background:linear-gradient(180deg,#fff 0%,#f7f5f0 100%);border:1px solid var(--line);border-radius:10px;margin-top:6px}
+#sweetOut.found{animation:goldglow 1.4s ease-in-out 2;border:1px solid var(--accent)}
+@keyframes goldglow{0%,100%{box-shadow:0 0 0 0 rgba(242,193,78,0)}50%{box-shadow:0 0 0 6px rgba(242,193,78,.45),0 0 28px 6px rgba(242,193,78,.35)}}
+.cmp-up{color:var(--pine);font-weight:600}.cmp-down{color:var(--glow);font-weight:600}.cmp-same{color:var(--muted)}
+tr.changed td{background:#fbf1d6}
+.presbtn{margin-left:.35rem}
+body.present{font-size:19px}
+body.present .why,body.present .sub,body.present footer,body.present .runinfo,body.present .lede,body.present .note:not(#sweetOut):not(#rackNote){display:none}
+body.present .scene .hero{padding:1rem 24px 3.4rem}
+body.present .scene h1{font-size:clamp(1.3rem,2.3vw,1.75rem);max-width:none}
+body.present .scene .head-card{padding:1rem 1.4rem;max-width:1000px}
+body.present .kpi .n{font-size:2rem}
+body.present .kpis{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+body.present .kpi .l{font-size:1rem}
+body.present .panel h2{font-size:1.9rem}
+body.present .panel h3{font-size:1.35rem}
+body.present table{font-size:1.05rem}
+body.present .legend{font-size:.95rem}
+body.present nav a{font-size:1rem}
+body.present .lever label{font-size:1.1rem}
+body.present .lever .val{font-size:1.3rem}
+body.present .status,body.present #rackNote,body.present #sweetOut{font-size:1.1rem}
+@media (prefers-reduced-motion:reduce){#sweetOut.found{animation:none}}
+.presets{border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:500 .82rem/1 var(--sans);border:1px solid var(--line-strong);background:#fff;color:var(--ink);border-radius:999px;padding:.45rem .8rem;cursor:pointer}
+.chip:hover{border-color:var(--ink)}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+#presetNote{font-size:.84rem;color:var(--muted);margin-top:8px;min-height:1.3em}
+.callout{background:var(--sky-tint);border-radius:10px;padding:14px 16px;margin-top:14px}
+.callout:empty{display:none}
+.trade{margin:6px 0 0;padding-left:20px}
+.prgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:0 22px;margin:10px 0 6px}
+.why-rec{margin:10px 0 4px}
+.trade li{margin:6px 0}
+.recset td,.recset th{text-align:left}
+body.present #presetNote{display:block;font-size:1rem}
+body.present .callout,body.present .trade{font-size:1.1rem}
+.runinfo{font-size:.88rem;color:var(--muted);margin-top:10px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.78rem;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.cal{overflow-x:auto}
+.note{font-size:.88rem;color:var(--muted)}
+#sweetOut{color:var(--ink);background:var(--sky-tint);border-radius:10px;padding:12px 14px}
+#sweetOut:empty{display:none}
+
+/* Tables */
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:right;font-variant-numeric:tabular-nums;vertical-align:top}
+th:first-child,td:first-child{text-align:left}
+th{font:600 .72rem/1.3 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:transparent;border-bottom:1px solid var(--line-strong)}
+td.l,th.l{text-align:left}
+.ok{color:var(--pine);font-weight:600}.no{color:var(--glow);font-weight:600}
+.best{background:#fbf1d6}
+.assume input{width:86px;text-align:right}
+.tv td{text-align:left}
+.tv input{width:96px}
+.steps{margin:6px 0 0;padding-left:20px}
+.steps li{margin:6px 0}
+.pill{display:inline-block;background:var(--sky-tint);color:var(--alpine-block);border-radius:999px;padding:1px 10px;font-size:.75rem;font-weight:500}
+footer{padding:8px 24px 48px;color:var(--muted);font-size:.82rem;max-width:1500px;margin:0 auto}
+</style>
+</head>
+<body>
+<header class="scene">
+  <div class="range" aria-hidden="true">
+<svg class="layer l-far" data-depth=".16" viewBox="-480 0 2400 720" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false"><path class="far-l" d="M-460,720 -180,92 -200,720Z"/><path class="far-r" d="M-180,92 80,720 -200,720Z"/><path class="hi" d="M-275,304 -190,414 -324,414Z"/><path class="lo" d="M-386,553 -195,558 -196,593Z"/><path class="hi" d="M-69,360 -187,318 -19,481Z"/><path class="lo" d="M-19,480 -194,514 -196,582Z"/><path class="farcap-l" d="M-180,92 -260,271 -241,283 -222,246 -203,265 -185,237Z"/><path class="farcap-r" d="M-180,92 -185,237 -168,254 -151,231 -135,251 -118,242Z"/><path class="far-l" d="M1370,720 1640,76 1683,720Z"/><path class="far-r" d="M1640,76 1930,720 1683,720Z"/><path class="hi" d="M1539,316 1656,325 1493,426Z"/><path class="lo" d="M1457,512 1676,626 1678,650Z"/><path class="hi" d="M1769,363 1662,404 1821,479Z"/><path class="lo" d="M1854,551 1668,505 1671,552Z"/><path class="farcap-l" d="M1640,76 1576,229 1595,250 1614,236 1633,264 1652,253Z"/><path class="farcap-r" d="M1640,76 1652,253 1667,264 1683,240 1698,264 1714,240Z"/><path class="far-l" d="M30,720 330,46 300,720Z"/><path class="far-r" d="M330,46 600,720 300,720Z"/><path class="hi" d="M197,345 315,370 126,504Z"/><path class="lo" d="M95,573 308,533 304,625Z"/><path class="hi" d="M419,268 316,352 492,450Z"/><path class="lo" d="M502,476 307,566 305,599Z"/><path class="farcap-l" d="M330,46 248,230 266,255 285,230 303,255 321,235Z"/><path class="farcap-r" d="M330,46 321,235 342,252 362,225 382,245 402,225Z"/><path class="far-l" d="M810,720 1100,34 1143,720Z"/><path class="far-r" d="M1100,34 1420,720 1143,720Z"/><path class="hi" d="M945,402 1120,355 893,524Z"/><path class="lo" d="M922,456 1136,600 1139,647Z"/><path class="hi" d="M1275,410 1124,415 1320,505Z"/><path class="lo" d="M1323,512 1135,595 1137,621Z"/><path class="farcap-l" d="M1100,34 1025,210 1047,217 1068,196 1089,211 1110,195Z"/><path class="farcap-r" d="M1100,34 1110,195 1126,208 1142,190 1158,216 1174,192Z"/><path class="far-l" d="M470,720 720,118 674,720Z"/><path class="far-r" d="M720,118 980,720 674,720Z"/><path class="hi" d="M617,366 698,411 554,517Z"/><path class="lo" d="M519,603 680,639 678,662Z"/><path class="hi" d="M825,361 700,383 891,514Z"/><path class="lo" d="M938,623 688,532 685,580Z"/><path class="farcap-l" d="M720,118 660,262 672,281 685,260 697,272 709,262Z"/><path class="farcap-r" d="M720,118 709,262 729,282 748,265 768,290 787,274Z"/><path class="far-l" d="M-630,720 -430,214 -392,720Z"/><path class="far-r" d="M-430,214 -240,720 -392,720Z"/><path class="hi" d="M-525,453 -412,456 -564,553Z"/><path class="lo" d="M-584,603 -405,550 -399,630Z"/><path class="hi" d="M-336,464 -408,502 -297,569Z"/><path class="lo" d="M-297,567 -402,593 -399,623Z"/><path class="farcap-l" d="M-430,214 -463,298 -454,308 -444,290 -434,303 -425,284Z"/><path class="farcap-r" d="M-430,214 -425,284 -419,295 -414,284 -409,297 -404,284Z"/><path class="far-l" d="M-140,720 40,210 10,720Z"/><path class="far-r" d="M40,210 210,720 10,720Z"/><path class="hi" d="M-30,409 29,392 -77,541Z"/><path class="lo" d="M-96,594 20,560 17,604Z"/><path class="hi" d="M106,407 27,435 134,493Z"/><path class="lo" d="M178,624 13,668 12,686Z"/><path class="farcap-l" d="M40,210 11,291 17,304 24,284 30,307 36,281Z"/><path class="farcap-r" d="M40,210 36,281 43,294 50,281 57,307 64,282Z"/><path class="far-l" d="M350,720 540,196 542,720Z"/><path class="far-r" d="M540,196 720,720 542,720Z"/><path class="hi" d="M476,372 541,451 444,461Z"/><path class="lo" d="M401,580 542,665 542,690Z"/><path class="hi" d="M625,444 541,414 656,534Z"/><path class="lo" d="M656,532 542,638 542,667Z"/><path class="farcap-l" d="M540,196 507,287 515,307 524,273 532,302 540,276Z"/><path class="farcap-r" d="M540,196 540,276 547,298 553,268 560,295 566,273Z"/><path class="far-l" d="M730,720 900,214 880,720Z"/><path class="far-r" d="M900,214 1090,720 880,720Z"/><path class="hi" d="M827,431 891,436 802,505Z"/><path class="lo" d="M797,521 885,578 884,618Z"/><path class="hi" d="M990,453 888,512 1024,544Z"/><path class="lo" d="M1059,636 882,668 881,693Z"/><path class="farcap-l" d="M900,214 874,292 880,304 885,288 891,309 897,288Z"/><path class="farcap-r" d="M900,214 897,288 905,313 912,282 920,306 928,288Z"/><path class="far-l" d="M1130,720 1330,176 1343,720Z"/><path class="far-r" d="M1330,176 1540,720 1343,720Z"/><path class="hi" d="M1230,448 1335,378 1192,552Z"/><path class="lo" d="M1165,626 1341,636 1342,672Z"/><path class="hi" d="M1418,404 1335,391 1468,533Z"/><path class="lo" d="M1473,548 1341,639 1342,679Z"/><path class="farcap-l" d="M1330,176 1299,260 1307,282 1316,259 1324,272 1332,260Z"/><path class="farcap-r" d="M1330,176 1332,260 1341,276 1350,260 1359,294 1368,275Z"/><path class="far-l" d="M1660,720 1880,196 1846,720Z"/><path class="far-r" d="M1880,196 2100,720 1846,720Z"/><path class="hi" d="M1769,461 1860,508 1727,560Z"/><path class="lo" d="M1729,556 1853,608 1851,635Z"/><path class="hi" d="M1947,355 1860,507 2005,494Z"/><path class="lo" d="M2041,579 1850,659 1848,679Z"/><path class="farcap-l" d="M1880,196 1841,289 1849,303 1857,286 1866,302 1874,288Z"/><path class="farcap-r" d="M1880,196 1874,288 1884,304 1893,278 1903,293 1912,273Z"/></svg>
+<svg class="layer l-mid" data-depth=".1" viewBox="-480 0 2400 720" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false"><path class="mid-l" d="M-610,720 -400,334 -432,720Z"/><path class="mid-r" d="M-400,334 -200,720 -432,720Z"/><path class="hi" d="M-511,538 -414,503 -545,600Z"/><path class="lo" d="M-557,622 -428,672 -430,688Z"/><path class="hi" d="M-294,538 -415,518 -261,603Z"/><path class="lo" d="M-254,616 -421,587 -425,631Z"/><path class="midcap-l" d="M-400,334 -423,376 -418,388 -413,371 -408,396 -403,373Z"/><path class="midcap-r" d="M-400,334 -403,373 -396,395 -389,376 -381,400 -374,384Z"/><path class="mid-l" d="M-370,720 -140,350 -135,720Z"/><path class="mid-r" d="M-140,350 80,720 -135,720Z"/><path class="hi" d="M-254,534 -138,489 -296,601Z"/><path class="lo" d="M-292,595 -136,616 -135,661Z"/><path class="hi" d="M-46,508 -137,531 5,593Z"/><path class="lo" d="M42,656 -136,632 -135,665Z"/><path class="midcap-l" d="M-140,350 -168,394 -161,412 -153,390 -146,412 -139,395Z"/><path class="midcap-r" d="M-140,350 -139,395 -133,420 -126,390 -119,420 -112,397Z"/><path class="mid-l" d="M-70,720 160,330 201,720Z"/><path class="mid-r" d="M160,330 370,720 201,720Z"/><path class="hi" d="M76,472 180,521 12,581Z"/><path class="lo" d="M-26,646 188,597 191,626Z"/><path class="hi" d="M246,490 175,474 283,559Z"/><path class="lo" d="M290,571 193,649 197,680Z"/><path class="midcap-l" d="M160,330 129,382 138,400 147,376 156,399 164,372Z"/><path class="midcap-r" d="M160,330 164,372 170,399 176,374 181,403 187,380Z"/><path class="mid-l" d="M270,720 470,360 461,720Z"/><path class="mid-r" d="M470,360 700,720 461,720Z"/><path class="hi" d="M386,512 465,575 337,599Z"/><path class="lo" d="M342,591 463,633 462,664Z"/><path class="hi" d="M558,499 466,504 603,568Z"/><path class="lo" d="M650,641 464,596 463,641Z"/><path class="midcap-l" d="M470,360 446,402 452,421 458,396 463,409 469,397Z"/><path class="midcap-r" d="M470,360 469,397 476,424 483,393 489,426 496,401Z"/><path class="mid-l" d="M530,720 760,318 722,720Z"/><path class="mid-r" d="M760,318 980,720 722,720Z"/><path class="hi" d="M676,465 746,463 617,569Z"/><path class="lo" d="M606,586 734,592 730,634Z"/><path class="hi" d="M876,530 739,541 907,587Z"/><path class="lo" d="M900,574 726,672 725,690Z"/><path class="midcap-l" d="M760,318 731,369 737,388 743,361 750,374 756,360Z"/><path class="midcap-r" d="M760,318 756,360 763,385 769,355 776,383 783,360Z"/><path class="mid-l" d="M840,720 1060,352 1023,720Z"/><path class="mid-r" d="M1060,352 1260,720 1023,720Z"/><path class="hi" d="M947,541 1047,487 902,617Z"/><path class="lo" d="M903,615 1033,622 1030,658Z"/><path class="hi" d="M1166,548 1045,505 1192,595Z"/><path class="lo" d="M1206,621 1034,613 1032,638Z"/><path class="midcap-l" d="M1060,352 1036,392 1041,406 1046,388 1051,413 1056,390Z"/><path class="midcap-r" d="M1060,352 1056,390 1063,405 1069,387 1075,405 1082,392Z"/><path class="mid-l" d="M1150,720 1380,336 1367,720Z"/><path class="mid-r" d="M1380,336 1580,720 1367,720Z"/><path class="hi" d="M1310,453 1374,494 1269,521Z"/><path class="lo" d="M1200,637 1369,639 1369,659Z"/><path class="hi" d="M1464,497 1372,560 1495,557Z"/><path class="lo" d="M1541,645 1370,627 1369,659Z"/><path class="midcap-l" d="M1380,336 1350,387 1357,406 1364,376 1371,398 1378,381Z"/><path class="midcap-r" d="M1380,336 1378,381 1385,404 1391,376 1398,402 1404,382Z"/><path class="mid-l" d="M1430,720 1650,344 1641,720Z"/><path class="mid-r" d="M1650,344 1880,720 1641,720Z"/><path class="hi" d="M1565,489 1647,481 1528,553Z"/><path class="lo" d="M1514,576 1642,658 1642,675Z"/><path class="hi" d="M1728,472 1647,484 1792,576Z"/><path class="lo" d="M1838,651 1642,651 1642,671Z"/><path class="midcap-l" d="M1650,344 1626,386 1631,398 1637,382 1643,400 1649,386Z"/><path class="midcap-r" d="M1650,344 1649,386 1656,412 1663,380 1670,407 1677,389Z"/><path class="mid-l" d="M1680,720 1900,322 1875,720Z"/><path class="mid-r" d="M1900,322 2120,720 1875,720Z"/><path class="hi" d="M1781,537 1889,492 1748,596Z"/><path class="lo" d="M1768,561 1882,619 1879,653Z"/><path class="hi" d="M1994,491 1890,481 2038,572Z"/><path class="lo" d="M2032,561 1882,607 1881,633Z"/><path class="midcap-l" d="M1900,322 1874,368 1880,382 1886,364 1892,384 1897,363Z"/><path class="midcap-r" d="M1900,322 1897,363 1904,382 1910,357 1916,384 1923,363Z"/><path class="rock-l" d="M1010,640 1098,410 1165,640Z"/><path class="rock-r" d="M1098,410 1220,640 1165,640Z"/><path class="lo" d="M1041,560 1142,560 1143,564 1039,564ZM1063,502 1125,502 1127,510 1060,510ZM1082,451 1110,451 1114,463 1078,463Z"/><path class="rock-l" d="M1165,648 1241,458 1298,648Z"/><path class="rock-r" d="M1241,458 1345,648 1298,648Z"/><path class="lo" d="M1191,582 1278,582 1279,585 1190,585ZM1210,534 1264,534 1266,541 1208,541ZM1227,492 1251,492 1254,502 1223,502Z"/><path class="rock-l" d="M1290,652 1353,502 1401,652Z"/><path class="rock-r" d="M1353,502 1440,652 1401,652Z"/><path class="lo" d="M1312,600 1384,600 1385,603 1311,603ZM1328,562 1372,562 1374,567 1326,567ZM1342,529 1362,529 1364,536 1339,536Z"/></svg>
+<svg class="layer l-forest" data-depth=".04" viewBox="-480 0 2400 720" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false"><path class="floor" d="M-480,720L-480,592 -396,586 -340,598 -292,592 -220,579 -138,596 -67,593 14,581 80,588 162,594 243,590 328,592 402,583 444,581 502,580 584,589 655,591 729,588 769,594 847,588 913,591 957,593 1009,579 1063,593 1113,593 1202,588 1261,588 1335,593 1406,591 1450,581 1502,593 1558,589 1598,579 1652,591 1726,592 1781,588 1844,587 1890,596 1920,588L1920,720Z"/><path class="tc-l" d="M-470,562 -478,608 -470,608ZM-307,534 -323,609 -307,609ZM-290,513 -307,593 -290,593ZM-280,537 -292,606 -280,606ZM-254,537 -266,597 -254,597ZM-244,545 -255,595 -244,595ZM-229,497 -246,585 -229,585ZM-214,530 -224,585 -214,585ZM-175,536 -187,599 -175,599ZM-112,507 -132,596 -112,596ZM-82,530 -96,608 -82,608ZM195,513 176,600 195,600ZM403,534 391,584 403,584ZM422,533 412,585 422,585ZM610,544 600,591 610,591ZM620,527 608,592 620,592ZM791,548 781,603 791,603ZM862,497 845,589 862,589ZM922,552 911,601 922,601ZM955,543 945,595 955,595ZM1001,544 989,596 1001,596ZM1037,549 1028,600 1037,600ZM1055,541 1042,608 1055,608ZM1202,517 1188,592 1202,592ZM1211,524 1197,602 1211,602ZM1253,506 1236,596 1253,596ZM1281,557 1271,603 1281,603ZM1319,506 1301,593 1319,593ZM1328,528 1314,608 1328,608ZM1371,527 1353,604 1371,604ZM1425,528 1410,603 1425,603ZM1523,505 1503,595 1523,595ZM1554,528 1541,603 1554,603ZM1644,518 1626,602 1644,602ZM1700,509 1680,600 1700,600ZM1789,548 1777,602 1789,602Z"/><path class="tc-r" d="M-470,562 -462,608 -470,608ZM-307,534 -292,609 -307,609ZM-290,513 -274,593 -290,593ZM-280,537 -268,606 -280,606ZM-254,537 -241,597 -254,597ZM-244,545 -232,595 -244,595ZM-229,497 -212,585 -229,585ZM-214,530 -205,585 -214,585ZM-175,536 -162,599 -175,599ZM-112,507 -92,596 -112,596ZM-82,530 -68,608 -82,608ZM195,513 215,600 195,600ZM403,534 414,584 403,584ZM422,533 433,585 422,585ZM610,544 619,591 610,591ZM620,527 631,592 620,592ZM791,548 801,603 791,603ZM862,497 879,589 862,589ZM922,552 933,601 922,601ZM955,543 965,595 955,595ZM1001,544 1012,596 1001,596ZM1037,549 1046,600 1037,600ZM1055,541 1069,608 1055,608ZM1202,517 1215,592 1202,592ZM1211,524 1225,602 1211,602ZM1253,506 1269,596 1253,596ZM1281,557 1291,603 1281,603ZM1319,506 1338,593 1319,593ZM1328,528 1342,608 1328,608ZM1371,527 1389,604 1371,604ZM1425,528 1440,603 1425,603ZM1523,505 1544,595 1523,595ZM1554,528 1568,603 1554,603ZM1644,518 1661,602 1644,602ZM1700,509 1720,600 1700,600ZM1789,548 1800,602 1789,602Z"/><path class="tb-l" d="M-456,517 -472,608 -456,608ZM-399,514 -414,585 -399,585ZM-399,531 -417,593 -399,593ZM-389,532 -402,593 -389,593ZM-370,548 -378,595 -370,595ZM-356,539 -373,605 -356,605ZM-356,555 -376,612 -356,612ZM-338,554 -348,603 -338,603ZM43,512 29,589 43,589ZM59,536 48,592 59,592ZM59,550 46,599 59,599ZM88,512 74,576 88,576ZM88,530 71,585 88,585ZM88,547 69,593 88,593ZM102,537 90,593 102,593ZM132,544 123,583 132,583ZM132,555 121,588 132,588ZM132,566 119,593 132,593ZM167,536 153,596 167,596ZM167,551 151,603 167,603ZM207,514 192,581 207,581ZM207,533 189,590 207,590ZM207,551 187,598 207,598ZM269,516 252,595 269,595ZM269,536 249,604 269,604ZM289,544 276,596 289,596ZM289,557 273,602 289,602ZM337,540 324,598 337,598ZM356,509 338,592 356,592ZM371,532 358,580 371,580ZM371,545 356,586 371,586ZM371,558 354,592 371,592ZM391,533 377,594 391,594ZM508,518 496,578 508,578ZM508,533 494,585 508,585ZM564,542 553,598 564,598ZM594,520 576,604 594,604ZM669,551 660,593 669,593ZM669,561 658,597 669,597ZM803,529 789,599 803,599ZM851,533 838,592 851,592ZM851,548 836,599 851,599ZM1092,543 1078,593 1092,593ZM1092,557 1075,600 1092,600ZM1092,571 1073,606 1092,606ZM1123,528 1108,584 1123,584ZM1123,543 1105,591 1123,591ZM1123,559 1103,598 1123,598ZM1227,521 1209,603 1227,603ZM1271,519 1259,589 1271,589ZM1443,510 1423,595 1443,595ZM1533,518 1518,607 1533,607ZM1564,546 1554,596 1564,596ZM1564,558 1552,601 1564,601ZM1574,531 1560,578 1574,578ZM1574,544 1558,584 1574,584ZM1574,557 1556,590 1574,590ZM1619,526 1606,599 1619,599ZM1716,533 1701,585 1716,585ZM1716,548 1699,591 1716,591ZM1716,562 1696,598 1716,598ZM1819,537 1807,581 1819,581ZM1819,549 1805,587 1819,587ZM1819,561 1803,592 1819,592ZM1830,533 1818,585 1830,585ZM1830,546 1816,590 1830,590ZM1851,504 1831,586 1851,586ZM1851,524 1828,596 1851,596ZM1877,508 1859,577 1877,577ZM1877,527 1856,585 1877,585ZM1877,546 1852,594 1877,594Z"/><path class="tb-r" d="M-456,517 -439,608 -456,608ZM-399,514 -384,585 -399,585ZM-399,531 -381,593 -399,593ZM-389,532 -375,593 -389,593ZM-370,548 -361,595 -370,595ZM-356,539 -340,605 -356,605ZM-356,555 -337,612 -356,612ZM-338,554 -328,603 -338,603ZM43,512 57,589 43,589ZM59,536 71,592 59,592ZM59,550 73,599 59,599ZM88,512 102,576 88,576ZM88,530 105,585 88,585ZM88,547 107,593 88,593ZM102,537 115,593 102,593ZM132,544 142,583 132,583ZM132,555 144,588 132,588ZM132,566 146,593 132,593ZM167,536 182,596 167,596ZM167,551 184,603 167,603ZM207,514 221,581 207,581ZM207,533 224,590 207,590ZM207,551 227,598 207,598ZM269,516 286,595 269,595ZM269,536 289,604 269,604ZM289,544 302,596 289,596ZM289,557 304,602 289,602ZM337,540 349,598 337,598ZM356,509 374,592 356,592ZM371,532 385,580 371,580ZM371,545 387,586 371,586ZM371,558 389,592 371,592ZM391,533 404,594 391,594ZM508,518 519,578 508,578ZM508,533 522,585 508,585ZM564,542 574,598 564,598ZM594,520 612,604 594,604ZM669,551 679,593 669,593ZM669,561 681,597 669,597ZM803,529 816,599 803,599ZM851,533 864,592 851,592ZM851,548 867,599 851,599ZM1092,543 1107,593 1092,593ZM1092,557 1109,600 1092,600ZM1092,571 1112,606 1092,606ZM1123,528 1137,584 1123,584ZM1123,543 1140,591 1123,591ZM1123,559 1142,598 1123,598ZM1227,521 1245,603 1227,603ZM1271,519 1284,589 1271,589ZM1443,510 1462,595 1443,595ZM1533,518 1549,607 1533,607ZM1564,546 1575,596 1564,596ZM1564,558 1577,601 1564,601ZM1574,531 1587,578 1574,578ZM1574,544 1589,584 1574,584ZM1574,557 1592,590 1574,590ZM1619,526 1632,599 1619,599ZM1716,533 1730,585 1716,585ZM1716,548 1733,591 1716,591ZM1716,562 1735,598 1716,598ZM1819,537 1831,581 1819,581ZM1819,549 1833,587 1819,587ZM1819,561 1835,592 1819,592ZM1830,533 1842,585 1830,585ZM1830,546 1844,590 1830,590ZM1851,504 1870,586 1851,586ZM1851,524 1874,596 1851,596ZM1877,508 1895,577 1877,577ZM1877,527 1898,585 1877,585ZM1877,546 1901,594 1877,594Z"/><path class="ta-l" d="M-446,511 -464,591 -446,591ZM-430,541 -443,600 -430,600ZM-416,539 -427,597 -416,597ZM-416,553 -429,603 -416,603ZM-326,531 -341,594 -326,594ZM-326,547 -344,601 -326,601ZM-202,515 -218,580 -202,580ZM-202,531 -221,587 -202,587ZM-189,543 -200,599 -189,599ZM-157,557 -167,597 -157,597ZM-157,568 -168,602 -157,602ZM-157,579 -170,607 -157,607ZM-143,527 -158,604 -143,604ZM-143,546 -161,612 -143,612ZM-92,547 -101,588 -92,588ZM-92,558 -103,593 -92,593ZM-92,570 -105,598 -92,598ZM-45,541 -58,589 -45,589ZM-45,554 -60,595 -45,595ZM-45,568 -62,601 -45,601ZM-29,549 -39,589 -29,589ZM-29,560 -41,595 -29,595ZM-29,571 -42,600 -29,600ZM-18,508 -32,582 -18,582ZM-18,526 -35,590 -18,590ZM2,527 -10,588 2,588ZM76,541 66,597 76,597ZM122,530 111,581 122,581ZM122,544 109,587 122,587ZM122,558 107,594 122,594ZM151,515 134,607 151,607ZM186,544 174,604 186,604ZM186,559 172,611 186,611ZM221,509 204,580 221,580ZM221,529 201,589 221,589ZM221,548 198,598 221,598ZM257,543 247,591 257,591ZM317,509 300,584 317,584ZM317,527 297,593 317,593ZM381,508 366,573 381,573ZM381,526 363,581 381,581ZM381,544 360,589 381,589ZM439,509 420,586 439,586ZM439,528 417,594 439,594ZM451,528 439,591 451,591ZM473,524 462,582 473,582ZM489,515 477,575 489,575ZM489,530 475,582 489,582ZM531,515 517,578 531,578ZM531,530 514,585 531,585ZM634,538 622,595 634,595ZM634,552 620,602 634,602ZM687,547 677,593 687,593ZM700,538 688,605 700,605ZM715,512 697,591 715,591ZM715,531 694,600 715,600ZM732,529 720,591 732,591ZM742,516 727,599 742,599ZM775,535 760,610 775,610ZM814,516 795,586 814,586ZM814,535 791,595 814,595ZM814,555 788,604 814,604ZM880,537 865,597 880,597ZM880,551 862,604 880,604ZM890,527 876,579 890,579ZM890,541 873,586 890,586ZM890,556 870,592 890,592ZM904,516 888,584 904,584ZM904,533 884,592 904,592ZM938,559 927,597 938,597ZM938,569 925,601 938,601ZM938,580 923,606 938,606ZM973,525 959,595 973,595ZM973,542 957,603 973,603ZM1015,517 1001,592 1015,592ZM1026,516 1010,583 1026,583ZM1026,532 1007,591 1026,591ZM1103,549 1094,589 1103,589ZM1103,560 1092,594 1103,594ZM1103,571 1091,599 1103,599ZM1142,528 1127,599 1142,599ZM1142,545 1125,607 1142,607ZM1158,529 1145,598 1158,598ZM1186,528 1174,584 1186,584ZM1186,542 1172,591 1186,591ZM1307,519 1290,603 1307,603ZM1344,504 1328,596 1344,596ZM1355,520 1336,600 1355,600ZM1355,540 1333,609 1355,609ZM1383,521 1364,608 1383,608ZM1394,523 1375,591 1394,591ZM1394,541 1371,599 1394,599ZM1394,560 1368,608 1394,608ZM1474,543 1464,597 1474,597ZM1489,502 1474,593 1489,593ZM1506,526 1492,588 1506,588ZM1506,543 1490,596 1506,596ZM1506,560 1488,604 1506,604ZM1588,523 1572,597 1588,597ZM1602,532 1589,594 1602,594ZM1634,512 1620,584 1634,584ZM1634,530 1617,593 1634,593ZM1663,528 1650,601 1663,601ZM1726,560 1717,603 1726,603ZM1726,571 1715,608 1726,608ZM1772,534 1759,589 1772,589ZM1772,547 1756,595 1772,595ZM1841,539 1831,582 1841,582ZM1841,551 1829,588 1841,588ZM1841,563 1827,593 1841,593ZM1863,505 1847,584 1863,584ZM1863,524 1844,593 1863,593ZM1897,552 1887,595 1897,595ZM1897,563 1885,599 1897,599Z"/><path class="ta-r" d="M-446,511 -428,591 -446,591ZM-430,541 -418,600 -430,600ZM-416,539 -405,597 -416,597ZM-416,553 -403,603 -416,603ZM-326,531 -311,594 -326,594ZM-326,547 -308,601 -326,601ZM-202,515 -187,580 -202,580ZM-202,531 -184,587 -202,587ZM-189,543 -179,599 -189,599ZM-157,557 -147,597 -157,597ZM-157,568 -146,602 -157,602ZM-157,579 -144,607 -157,607ZM-143,527 -128,604 -143,604ZM-143,546 -125,612 -143,612ZM-92,547 -83,588 -92,588ZM-92,558 -81,593 -92,593ZM-92,570 -80,598 -92,598ZM-45,541 -33,589 -45,589ZM-45,554 -31,595 -45,595ZM-45,568 -28,601 -45,601ZM-29,549 -20,589 -29,589ZM-29,560 -18,595 -29,595ZM-29,571 -16,600 -29,600ZM-18,508 -4,582 -18,582ZM-18,526 -2,590 -18,590ZM2,527 14,588 2,588ZM76,541 87,597 76,597ZM122,530 133,581 122,581ZM122,544 135,587 122,587ZM122,558 137,594 122,594ZM151,515 169,607 151,607ZM186,544 197,604 186,604ZM186,559 199,611 186,611ZM221,509 238,580 221,580ZM221,529 241,589 221,589ZM221,548 244,598 221,598ZM257,543 268,591 257,591ZM317,509 334,584 317,584ZM317,527 337,593 317,593ZM381,508 397,573 381,573ZM381,526 400,581 381,581ZM381,544 403,589 381,589ZM439,509 457,586 439,586ZM439,528 460,594 439,594ZM451,528 462,591 451,591ZM473,524 485,582 473,582ZM489,515 501,575 489,575ZM489,530 503,582 489,582ZM531,515 544,578 531,578ZM531,530 547,585 531,585ZM634,538 647,595 634,595ZM634,552 649,602 634,602ZM687,547 696,593 687,593ZM700,538 712,605 700,605ZM715,512 733,591 715,591ZM715,531 736,600 715,600ZM732,529 745,591 732,591ZM742,516 758,599 742,599ZM775,535 791,610 775,610ZM814,516 834,586 814,586ZM814,535 837,595 814,595ZM814,555 841,604 814,604ZM880,537 894,597 880,597ZM880,551 897,604 880,604ZM890,527 904,579 890,579ZM890,541 907,586 890,586ZM890,556 909,592 890,592ZM904,516 921,584 904,584ZM904,533 925,592 904,592ZM938,559 949,597 938,597ZM938,569 951,601 938,601ZM938,580 953,606 938,606ZM973,525 986,595 973,595ZM973,542 989,603 973,603ZM1015,517 1029,592 1015,592ZM1026,516 1042,583 1026,583ZM1026,532 1045,591 1026,591ZM1103,549 1112,589 1103,589ZM1103,560 1114,594 1103,594ZM1103,571 1115,599 1103,599ZM1142,528 1156,599 1142,599ZM1142,545 1159,607 1142,607ZM1158,529 1170,598 1158,598ZM1186,528 1198,584 1186,584ZM1186,542 1201,591 1186,591ZM1307,519 1324,603 1307,603ZM1344,504 1361,596 1344,596ZM1355,520 1374,600 1355,600ZM1355,540 1377,609 1355,609ZM1383,521 1402,608 1383,608ZM1394,523 1413,591 1394,591ZM1394,541 1417,599 1394,599ZM1394,560 1420,608 1394,608ZM1474,543 1483,597 1474,597ZM1489,502 1505,593 1489,593ZM1506,526 1520,588 1506,588ZM1506,543 1522,596 1506,596ZM1506,560 1525,604 1506,604ZM1588,523 1604,597 1588,597ZM1602,532 1615,594 1602,594ZM1634,512 1647,584 1634,584ZM1634,530 1650,593 1634,593ZM1663,528 1677,601 1663,601ZM1726,560 1735,603 1726,603ZM1726,571 1736,608 1726,608ZM1772,534 1786,589 1772,589ZM1772,547 1788,595 1772,595ZM1841,539 1851,582 1841,582ZM1841,551 1852,588 1841,588ZM1841,563 1854,593 1841,593ZM1863,505 1879,584 1863,584ZM1863,524 1882,593 1863,593ZM1897,552 1906,595 1897,595ZM1897,563 1908,599 1897,599Z"/><path class="trunk" d="M-128,611 -128,561 -124,561 -124,611ZM-67,592 -67,554 -63,554 -63,592ZM460,585 460,541 464,541 464,585ZM518,583 518,528 522,528 522,583ZM649,598 649,562 653,562 653,598ZM822,605 822,567 826,567 826,605ZM986,589 986,544 990,544 990,589ZM1171,590 1171,554 1175,554 1175,590ZM1234,602 1234,538 1238,538 1238,602ZM1411,593 1411,545 1415,545 1415,593ZM1456,588 1456,547 1460,547 1460,588ZM1754,598 1754,546 1758,546 1758,598ZM1904,596 1904,533 1908,533 1908,596Z"/><path class="td-l" d="M-126,544 -126,579 -139,574 -144,561 -139,549ZM-65,541 -65,567 -74,563 -78,554 -74,545ZM462,526 462,556 451,552 447,541 451,530ZM520,509 520,548 506,542 500,528 506,515ZM651,550 651,575 642,571 638,562 642,553ZM824,553 824,580 814,576 810,567 814,557ZM988,528 988,560 977,555 973,544 977,533ZM1173,542 1173,567 1164,563 1161,554 1164,546ZM1236,515 1236,561 1221,554 1214,538 1221,522ZM1413,529 1413,562 1401,557 1396,545 1401,534ZM1458,533 1458,562 1448,557 1444,547 1448,537ZM1756,528 1756,564 1743,559 1738,546 1743,533ZM1906,511 1906,555 1890,549 1884,533 1890,517Z"/><path class="td-r" d="M-126,544 -114,549 -109,561 -114,574 -126,579ZM-65,541 -55,545 -51,554 -55,563 -65,567ZM462,526 473,530 477,541 473,552 462,556ZM520,509 533,515 539,528 533,542 520,548ZM651,550 660,553 663,562 660,571 651,575ZM824,553 833,557 837,567 833,576 824,580ZM988,528 1000,533 1004,544 1000,555 988,560ZM1173,542 1182,546 1186,554 1182,563 1173,567ZM1236,515 1252,522 1259,538 1252,554 1236,561ZM1413,529 1425,534 1430,545 1425,557 1413,562ZM1458,533 1468,537 1473,547 1468,557 1458,562ZM1756,528 1769,533 1775,546 1769,559 1756,564ZM1906,511 1921,517 1928,533 1921,549 1906,555Z"/><path class="te" d="M-266,594L-266,534M-266,561L-274,546M-266,552L-259,539M17,582L17,517M17,546L8,530M17,536L24,522M29,583L29,514M29,545L19,528M29,535L37,519M240,590L240,525M240,555L231,538M240,545L248,531M298,605L298,516M298,556L285,534M298,543L308,523M548,597L548,551M548,572L542,560M548,565L554,555M575,593L575,519M575,552L565,534M575,541L584,525M762,602L762,553M762,575L755,563M762,568L768,557M838,604L838,522M838,559L826,539M838,547L848,529M1074,595L1074,503M1074,544L1061,521M1074,530L1085,510M1292,597L1292,528M1292,559L1283,542M1292,549L1301,533M1544,591L1544,501M1544,541L1532,519M1544,528L1555,508M1683,596L1683,542M1683,566L1675,553M1683,558L1689,546M1745,599L1745,536M1745,565L1736,549M1745,555L1752,541M1801,592L1801,531M1801,558L1792,543M1801,549L1808,536"/><path class="tc-l" d="M-304,543 -325,648 -304,648ZM-198,490 -234,646 -198,646ZM-141,531 -167,654 -141,654ZM-87,508 -115,653 -87,653ZM90,517 69,635 90,635ZM119,505 87,649 119,649ZM147,500 122,639 147,639ZM202,517 176,646 202,646ZM220,521 194,646 220,646ZM1176,535 1155,644 1176,644ZM1716,532 1688,656 1716,656ZM1880,518 1849,663 1880,663ZM1909,545 1890,641 1909,641Z"/><path class="tc-r" d="M-304,543 -283,648 -304,648ZM-198,490 -163,646 -198,646ZM-141,531 -115,654 -141,654ZM-87,508 -60,653 -87,653ZM90,517 112,635 90,635ZM119,505 150,649 119,649ZM147,500 171,639 147,639ZM202,517 227,646 202,646ZM220,521 246,646 220,646ZM1176,535 1197,644 1176,644ZM1716,532 1744,656 1716,656ZM1880,518 1911,663 1880,663ZM1909,545 1928,641 1909,641Z"/><path class="tb-l" d="M-279,528 -307,642 -279,642ZM-279,556 -311,655 -279,655ZM-239,515 -258,624 -239,624ZM-218,493 -246,632 -218,632ZM-114,503 -141,625 -114,625ZM-114,533 -146,639 -114,639ZM-3,549 -26,650 -3,650ZM269,517 245,615 269,615ZM269,544 241,627 269,627ZM269,571 237,639 269,639ZM1154,499 1126,632 1154,632ZM1154,532 1121,647 1154,647ZM1241,551 1225,644 1241,644ZM1362,524 1332,660 1362,660ZM1389,540 1369,648 1389,648ZM1452,539 1432,615 1452,615ZM1452,560 1429,624 1452,624ZM1452,581 1425,634 1452,634ZM1642,531 1617,648 1642,648ZM1672,524 1646,630 1672,630ZM1672,553 1642,643 1672,643ZM1672,582 1637,657 1672,657ZM1795,528 1775,629 1795,629Z"/><path class="tb-r" d="M-279,528 -252,642 -279,642ZM-279,556 -247,655 -279,655ZM-239,515 -221,624 -239,624ZM-218,493 -189,632 -218,632ZM-114,503 -87,625 -114,625ZM-114,533 -82,639 -114,639ZM-3,549 19,650 -3,650ZM269,517 293,615 269,615ZM269,544 297,627 269,627ZM269,571 302,639 269,639ZM1154,499 1183,632 1154,632ZM1154,532 1188,647 1154,647ZM1241,551 1258,644 1241,644ZM1362,524 1392,660 1362,660ZM1389,540 1408,648 1389,648ZM1452,539 1471,615 1452,615ZM1452,560 1475,624 1452,624ZM1452,581 1478,634 1452,634ZM1642,531 1667,648 1642,648ZM1672,524 1697,630 1672,630ZM1672,553 1702,643 1672,643ZM1672,582 1706,657 1672,657ZM1795,528 1816,629 1795,629Z"/><path class="ta-l" d="M-445,514 -475,625 -445,625ZM-445,544 -480,639 -445,639ZM-445,575 -485,653 -445,653ZM-427,533 -452,641 -427,641ZM-401,513 -430,634 -401,634ZM-401,543 -435,648 -401,648ZM-378,530 -405,636 -378,636ZM-378,556 -409,648 -378,648ZM-351,523 -373,622 -351,622ZM-351,550 -377,634 -351,634ZM-351,577 -380,647 -351,647ZM-332,502 -364,658 -332,658ZM-260,530 -286,624 -260,624ZM-260,555 -290,635 -260,635ZM-260,581 -295,647 -260,647ZM-169,536 -190,658 -169,658ZM-59,523 -86,616 -59,616ZM-59,549 -91,628 -59,628ZM-59,574 -95,640 -59,640ZM-41,488 -68,601 -41,601ZM-41,519 -72,615 -41,615ZM-41,550 -77,629 -41,629ZM14,525 -9,626 14,626ZM14,550 -13,638 14,638ZM39,533 20,615 39,615ZM39,553 16,624 39,624ZM63,494 31,629 63,629ZM63,527 25,644 63,644ZM174,555 156,654 174,654ZM286,515 263,650 286,650ZM312,546 289,648 312,648ZM312,571 285,659 312,659ZM1111,520 1089,615 1111,615ZM1111,546 1085,627 1111,627ZM1111,573 1081,639 1111,639ZM1133,519 1109,633 1133,633ZM1133,547 1105,646 1133,646ZM1195,545 1176,633 1195,633ZM1195,566 1173,643 1195,643ZM1213,561 1194,638 1213,638ZM1213,582 1191,647 1213,647ZM1213,603 1187,657 1213,657ZM1260,523 1231,629 1260,629ZM1260,552 1226,642 1260,642ZM1260,581 1221,655 1260,655ZM1335,559 1314,647 1335,647ZM1335,580 1310,656 1335,656ZM1409,508 1382,616 1409,616ZM1409,538 1378,629 1409,629ZM1409,567 1373,643 1409,643ZM1481,524 1461,631 1481,631ZM1481,550 1457,642 1481,642ZM1500,546 1485,619 1500,619ZM1500,566 1482,628 1500,628ZM1500,586 1479,637 1500,637ZM1518,565 1501,661 1518,661ZM1538,526 1511,636 1538,636ZM1538,553 1506,648 1538,648ZM1565,499 1537,619 1565,619ZM1565,532 1532,634 1565,634ZM1565,565 1527,649 1565,649ZM1591,480 1556,635 1591,635ZM1698,544 1678,625 1698,625ZM1698,566 1675,635 1698,635ZM1698,589 1671,646 1698,646ZM1743,537 1720,625 1743,625ZM1743,561 1716,636 1743,636ZM1743,586 1712,648 1743,648ZM1817,516 1788,635 1817,635ZM1817,545 1782,648 1817,648ZM1842,528 1820,637 1842,637Z"/><path class="ta-r" d="M-445,514 -416,625 -445,625ZM-445,544 -411,639 -445,639ZM-445,575 -405,653 -445,653ZM-427,533 -403,641 -427,641ZM-401,513 -371,634 -401,634ZM-401,543 -366,648 -401,648ZM-378,530 -352,636 -378,636ZM-378,556 -347,648 -378,648ZM-351,523 -330,622 -351,622ZM-351,550 -326,634 -351,634ZM-351,577 -322,647 -351,647ZM-332,502 -301,658 -332,658ZM-260,530 -235,624 -260,624ZM-260,555 -231,635 -260,635ZM-260,581 -226,647 -260,647ZM-169,536 -147,658 -169,658ZM-59,523 -33,616 -59,616ZM-59,549 -28,628 -59,628ZM-59,574 -23,640 -59,640ZM-41,488 -14,601 -41,601ZM-41,519 -9,615 -41,615ZM-41,550 -4,629 -41,629ZM14,525 37,626 14,626ZM14,550 41,638 14,638ZM39,533 58,615 39,615ZM39,553 61,624 39,624ZM63,494 96,629 63,629ZM63,527 102,644 63,644ZM174,555 193,654 174,654ZM286,515 309,650 286,650ZM312,546 334,648 312,648ZM312,571 339,659 312,659ZM1111,520 1134,615 1111,615ZM1111,546 1138,627 1111,627ZM1111,573 1142,639 1111,639ZM1133,519 1156,633 1133,633ZM1133,547 1161,646 1133,646ZM1195,545 1214,633 1195,633ZM1195,566 1217,643 1195,643ZM1213,561 1231,638 1213,638ZM1213,582 1235,647 1213,647ZM1213,603 1238,657 1213,657ZM1260,523 1289,629 1260,629ZM1260,552 1294,642 1260,642ZM1260,581 1299,655 1260,655ZM1335,559 1357,647 1335,647ZM1335,580 1361,656 1335,656ZM1409,508 1436,616 1409,616ZM1409,538 1441,629 1409,629ZM1409,567 1446,643 1409,643ZM1481,524 1502,631 1481,631ZM1481,550 1506,642 1481,642ZM1500,546 1516,619 1500,619ZM1500,566 1519,628 1500,628ZM1500,586 1522,637 1500,637ZM1518,565 1535,661 1518,661ZM1538,526 1565,636 1538,636ZM1538,553 1570,648 1538,648ZM1565,499 1593,619 1565,619ZM1565,532 1598,634 1565,634ZM1565,565 1603,649 1565,649ZM1591,480 1626,635 1591,635ZM1698,544 1717,625 1698,625ZM1698,566 1721,635 1698,635ZM1698,589 1724,646 1698,646ZM1743,537 1766,625 1743,625ZM1743,561 1770,636 1743,636ZM1743,586 1774,648 1743,648ZM1817,516 1845,635 1817,635ZM1817,545 1851,648 1817,648ZM1842,528 1864,637 1842,637Z"/><path class="trunk" d="M244,635 244,551 248,551 248,635ZM1282,648 1282,549 1286,549 1286,648ZM1424,630 1424,521 1428,521 1428,630ZM1767,654 1767,570 1771,570 1771,654ZM1860,635 1860,522 1864,522 1864,635Z"/><path class="td-l" d="M246,522 246,581 226,572 217,551 226,531ZM1284,514 1284,584 1260,573 1250,549 1260,524ZM1426,483 1426,559 1399,548 1388,521 1399,495ZM1769,541 1769,599 1748,591 1740,570 1748,549ZM1862,483 1862,562 1834,550 1823,522 1834,494Z"/><path class="td-r" d="M246,522 267,531 275,551 267,572 246,581ZM1284,514 1309,524 1319,549 1309,573 1284,584ZM1426,483 1453,495 1464,521 1453,548 1426,559ZM1769,541 1790,549 1799,570 1790,591 1769,599ZM1862,483 1890,494 1902,522 1890,550 1862,562Z"/><path class="te" d="M-474,657L-474,520M-474,582L-493,548M-474,561L-457,531M-20,640L-20,520M-20,574L-37,544M-20,556L-6,530M1313,634L1313,541M1313,583L1300,560M1313,569L1324,549M1617,624L1617,533M1617,574L1604,551M1617,560L1628,540"/></svg>
+<svg class="layer l-snow" data-depth="0" viewBox="-480 0 2400 720" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false"><path class="m-snow-shade" d="M-480,720L-480,638 -456,639 -432,641 -408,642 -384,644 -360,646 -336,647 -312,648 -288,648 -264,647 -240,646 -216,645 -192,644 -168,644 -144,644 -120,644 -96,646 -72,648 -48,651 -24,654 0,658 24,661 48,664 72,667 96,668 120,669 144,669 168,668 192,666 216,664 240,662 264,660 288,659 312,658 336,657 360,657 384,658 408,659 432,659 456,660 480,660 504,660 528,659 552,657 576,654 600,651 624,647 648,644 672,641 696,639 720,637 744,636 768,636 792,637 816,639 840,641 864,643 888,646 912,648 936,649 960,650 984,650 1008,650 1032,650 1056,649 1080,648 1104,648 1128,648 1152,649 1176,651 1200,653 1224,656 1248,659 1272,663 1296,666 1320,668 1344,670 1368,671 1392,671 1416,670 1440,668 1464,665 1488,663 1512,660 1536,658 1560,656 1584,655 1608,654 1632,654 1656,654 1680,655 1704,655 1728,656 1752,656 1776,655 1800,654 1824,652 1848,649 1872,646 1896,643 1920,640L1920,720Z"/><path class="m-snow" d="M-480,720L-480,647 -456,648 -432,650 -408,651 -384,653 -360,655 -336,656 -312,657 -288,657 -264,656 -240,655 -216,654 -192,653 -168,653 -144,653 -120,653 -96,655 -72,657 -48,660 -24,663 0,667 24,670 48,673 72,676 96,677 120,678 144,678 168,677 192,675 216,673 240,671 264,669 288,668 312,667 336,666 360,666 384,667 408,668 432,668 456,669 480,669 504,669 528,668 552,666 576,663 600,660 624,656 648,653 672,650 696,648 720,646 744,645 768,645 792,646 816,648 840,650 864,652 888,655 912,657 936,658 960,659 984,659 1008,659 1032,659 1056,658 1080,657 1104,657 1128,657 1152,658 1176,660 1200,662 1224,665 1248,668 1272,672 1296,675 1320,677 1344,679 1368,680 1392,680 1416,679 1440,677 1464,674 1488,672 1512,669 1536,667 1560,665 1584,664 1608,663 1632,663 1656,663 1680,664 1704,664 1728,665 1752,665 1776,664 1800,663 1824,661 1848,658 1872,655 1896,652 1920,649L1920,720Z"/></svg>
+</div>
+  <div class="hero">
+    <div class="head-card">
+      <div class="brand"><img alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAIAAABMXPacAAAWfmNhQlgAABZ+anVtYgAAAB5qdW1kYzJwYQARABCAAACqADibcQNjMnBhAAAAFlhqdW1iAAAAR2p1bWRjMm1hABEAEIAAAKoAOJtxA3VybjpjMnBhOmZhYzU4MjczLWVjMzktNDI0ZC1iZjVkLWY2MDI1MDM4MmY2YQAAAAOTanVtYgAAAClqdW1kYzJhcwARABCAAACqADibcQNjMnBhLmFzc2VydGlvbnMAAAAAuGp1bWIAAABEanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5pbmdyZWRpZW50LnYzAAAAABhjMnNooG7QoFM7TbDRT8QLC1fzyAAAAGxjYm9yo2lkYzpmb3JtYXRpaW1hZ2UvcG5namluc3RhbmNlSUR4LHhtcDppaWQ6MzkwNDUzZjgtZTllMC00YjFhLWIyMzItNDUyY2RlNDA1MDAwbHJlbGF0aW9uc2hpcGhwYXJlbnRPZgAAAeJqdW1iAAAAQWp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuYWN0aW9ucy52MgAAAAAYYzJzaEtXf8p09kWa1GDgg7Cg5oEAAAGZY2JvcqJnYWN0aW9uc4KiZmFjdGlvbmtjMnBhLm9wZW5lZGpwYXJhbWV0ZXJzoWtpbmdyZWRpZW50c4GiY3VybHgtc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5pbmdyZWRpZW50LnYzZGhhc2hYIDrV6vBroNhCFnOOp1xTtZPge9ktYOEBcg2G5sfEo1MtpGZhY3Rpb254HWNvbS5hbnRocm9waWMuY2xhdWRlLnByb3ZpZGVkanBhcmFtZXRlcnOheB9jb20uYW50aHJvcGljLm9yaWdpbi1jb25maWRlbmNlZ3Vua25vd25rZGVzY3JpcHRpb254ZkNsYXVkZSBwcm92aWRlZCB0aGlzIGZpbGUgYXQgdGhlIHJlcXVlc3Qgb2YgYSB1c2VyIGFuZCBtYXkgaGF2ZSBjcmVhdGVkIG9yIG1vZGlmaWVkIHRoZSBmaWxlIGNvbnRlbnRzLm1zb2Z0d2FyZUFnZW50oWRuYW1lZkNsYXVkZXJhbGxBY3Rpb25zSW5jbHVkZWT1AAAAyGp1bWIAAABAanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5oYXNoLmRhdGEAAAAAGGMyc2jj2bGNMN9LF+latGtJMrJIAAAAgGNib3KlY2FsZ2ZzaGEyNTZjcGFkTQAAAAAAAAAAAAAAAABkaGFzaFggLu5PxvQrUvYVVWk5sYLtGDAkIr8ShMdz2uPhdwkLfQ9kbmFtZW5qdW1iZiBtYW5pZmVzdGpleGNsdXNpb25zgaJlc3RhcnQYIWZsZW5ndGgZFooAAAI+anVtYgAAACdqdW1kYzJjbAARABCAAACqADibcQNjMnBhLmNsYWltLnYyAAAAAg9jYm9ypWNhbGdmc2hhMjU2aXNpZ25hdHVyZXhNc2VsZiNqdW1iZj0vYzJwYS91cm46YzJwYTpmYWM1ODI3My1lYzM5LTQyNGQtYmY1ZC1mNjAyNTAzODJmNmEvYzJwYS5zaWduYXR1cmVqaW5zdGFuY2VJRHgseG1wOmlpZDowMzYxYWQzMS0zNzIyLTQ3OWMtOTNiMS1jMzRiNjgwYjNjZGVyY3JlYXRlZF9hc3NlcnRpb25zg6JjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggOtXq8Gug2EIWc46nXFO1k+B72S1g4QFyDYbmx8SjUy2iY3VybHgqc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5hY3Rpb25zLnYyZGhhc2hYIMuDUw6jsR7/ddnrwdKyM0BNJbh6ADrpAWZ9I6hh/LazomN1cmx4KXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaGFzaC5kYXRhZGhhc2hYIBB5bPeyseWuzPdn5fewI16E62bNRPZ9u2Ihzxz8vYMtdGNsYWltX2dlbmVyYXRvcl9pbmZvo2RuYW1lb0FudGhyb3BpYyBGaWxlc2d2ZXJzaW9uZTEuMC4wa3NwZWNWZXJzaW9uZTIuNC4wAAAQOGp1bWIAAAAoanVtZGMyY3MAEQAQgAAAqgA4m3EDYzJwYS5zaWduYXR1cmUAAAAQCGNib3LShFkCEqIBJhghWQIKMIICBjCCAY2gAwIBAgIUQOWgCu7COdC+uIP6BkIFPWdVEwAwCgYIKoZIzj0EAwMwSTEXMBUGA1UEChMOQW50aHJvcGljLCBQQkMxLjAsBgNVBAMTJUFudGhyb3BpYyBDb250ZW50IENyZWRlbnRpYWxzIFJvb3QgQ0EwHhcNMjYwODA3MTg0MzU2WhcNMjgwODA2MTk0MzU2WjBEMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEpMCcGA1UEAxMgQW50aHJvcGljIENsYXVkZSBDb250ZW50IFNpZ25pbmcwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAASYegpry1AYBRTVNL1CpTlbROnY3dey+UrsF9C3phYrATN3ZHf93Mo8RQN0KOUuOn19P4oWNFWe5n2/She9N7eTo1gwVjAOBgNVHQ8BAf8EBAMCB4AwFQYDVR0lBA4wDAYKKwYBBAGD6F4CATAMBgNVHRMBAf8EAjAAMB8GA1UdIwQYMBaAFM5R4gSBTmRbI/jjxM+aPpzB11zCMAoGCCqGSM49BAMDA2cAMGQCMDFzHRSeAXrSy1WOzkbhPZ6Km2wGTmZ/2gK18k8BQGXyqz88Rdrz6CTX9flAnYNVxgIwcF9c3fVhqmJKpi+UhasNUMko69cyX6STPfta3Q8EjyzDjzoyrol46FP6VFHhvUcJoWNwYWRZDZ4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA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"><span><strong>Jamo's Ski &amp; Board Repair</strong><small>Season Simulator · Boulder, CO</small></span></div>
+      <h1>How can Jamo's grow demand to the <em>sweet spot</em>: as busy and profitable as possible, with no gear coming back late?</h1>
+      <p class="lede">Jamo's is a one-person ski and snowboard tuning business, and it's still growing. Each lever is a way to bring in more customers: marketing, a weekend rush fee, a repeat discount and the Season Pass price. The app runs a whole season, November to April, with customers showing up at random. It shows how many orders each lever brings in, what it does to profit, and whether one tuner can still get gear back on time.</p>
+    </div>
+  </div>
+</header>
+<nav id="tabs"></nav>
+
+<div class="layout" id="layout">
+<aside>
+  <div class="panel">
+    <h2>Settings</h2>
+    <p class="sub">Every lever starts at today's value. Under each one you'll see why it starts there and where the number comes from.
+      <br><span class="tag ledger">Ledger</span>from Jamo's books &nbsp;<span class="tag owner">Owner</span>from Jameson &nbsp;<span class="tag est">Estimate</span>our estimate, change it to test</p>
+    <div class="presets"><div class="eyebrow">One-click scenarios</div><div class="chips" id="presets"></div><div id="presetNote">Pick one to set the sliders, then press Run.</div></div>
+    <div id="levers"></div>
+    <div class="btns" style="margin-top:8px"><button class="b" id="resetAll">Reset all to today's values</button></div>
+  </div>
+</aside>
+
+<main>
+<div data-page="start">
+  <section class="panel">
+    <div class="eyebrow">Start here</div>
+    <h2>How to use this app</h2>
+    <p class="sub">Go through the pages in order. Each one answers one part of the question. Every run you make is saved on the last page, so you can copy the numbers into your slides.</p>
+    <div class="howto">
+      <a href="#run"><b><span class="num">1</span>Run a season</b><span>Move the sliders and watch one season play out, day by day.</span></a>
+      <a href="#many"><b><span class="num">2</span>300 seasons</b><span>See the typical result, plus a bad year and a good year.</span></a>
+      <a href="#sweet"><b><span class="num">3</span>Sweet spot</b><span>How far demand can grow before gear comes back late.</span></a>
+      <a href="#whatif"><b><span class="num">4</span>What-if tests</b><span>Each lever at three values, with the rest at today's values or at our plan.</span></a>
+      <a href="#prices"><b><span class="num">5</span>Pricing</b><span>Change the price of each service and see what it does.</span></a>
+      <a href="#check"><b><span class="num">6</span>Check the app</b><span>It matches the real 2025–26 season and passes extreme tests.</span></a>
+      <a href="#rec"><b><span class="num">7</span>Our recommendation</b><span>The plan we'd pick, run live, with the trade-off.</span></a>
+      <a href="#assume"><b><span class="num">8</span>Defaults &amp; evidence</b><span>Where every number comes from, and which ones are estimates.</span></a>
+      <a href="#tries"><b><span class="num">9</span>Your tries</b><span>Every run in one table, ready for Excel.</span></a>
+    </div>
+  </section>
+  <section class="panel">
+    <h2>The business today</h2>
+    <p class="sub">Straight from Jamo's ledger. The app's defaults are built from these seasons.</p>
+    <div class="tablewrap"><table id="ledgerTable"></table></div>
+  </section>
+  <section class="panel" id="how">
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li><b>Customers show up at random.</b> Each open day, the app draws a random number of drop-offs (a Poisson draw). The average follows last season's month-by-month pattern. Days with longer open hours get more of them. After a snowstorm, demand doubles for two days.</li>
+      <li><b>The levers change how many come.</b> Marketing adds new customers, the repeat discount brings returning customers back more often, and the rush fee pushes some weekend customers to a weekday or away.</li>
+      <li><b>Each customer picks an order.</b> Some buy a Season Pass and come back 1 to 3 more times for free. Everyone else gets an order drawn from one of last season's 47 real orders, at today's prices. The Pricing page tests other prices.</li>
+      <li><b>Customers check the wait.</b> If the backlog means their gear would come back after the promise, half of them go somewhere else.</li>
+      <li><b>Jameson works the line.</b> Work on a drop-off starts the next open day. He works first-come, first-served, with his weekly hours spread evenly over Tuesday to Sunday. Job times vary by ±25% around his estimates, and epoxy needs an overnight cure.</li>
+      <li><b>The app counts the results.</b> It totals profit, on-time returns, turnaround, how busy he was, and customers lost.</li>
+    </ol>
+    <p class="note">Not modeled: the new packages (The Ultra, Season Opener), referral and influencer discounts, wax upgrades and tips. That keeps the app comparable to the 2025–26 season, when those weren't on offer.</p>
+  </section>
+</div>
+<div data-page="run" hidden>
+  <section class="panel" id="run">
+    <h2>Run one season</h2>
+    <p class="sub">Runs November 1, 2026 to April 30, 2027 one day at a time. A seed sets the random draws, so the same seed gives the same customers. That lets you compare settings fairly.</p>
+    <div class="btns">
+      <button class="b main" id="runOne">Run the season</button>
+      <button class="b" id="finish" disabled>Finish now</button>
+      <span class="seed">Seed <input id="seed" type="number" value="100"><button class="b" id="newSeed" title="Pick a new random seed">New</button></span>
+    </div>
+    <div class="status" id="status">Ready. Press <b>Run the season</b>.</div>
+    <div class="kpis" id="kpis"></div>
+    <h3>The ski rack: gear waiting for Jameson</h3>
+    <div class="rackwrap"><div class="chart" style="height:170px"><canvas id="rack"></canvas></div></div>
+    <div class="legend"><span><i style="background:#2b5f8a"></i>waiting to be tuned</span><span><i style="background:#cb773a"></i>has an epoxy repair (cures overnight)</span><span><i style="background:#2f6b52"></i>Season Pass visit</span><span><i style="background:#fff;border:2px solid #a3432a"></i>past the promise, will be late</span></div>
+    <p class="note" id="rackNote">Press <b>Run the season</b> to watch gear pile up on the rack and clear as Jameson works.</p>
+    <h3>The season, day by day</h3>
+    <div class="chart" style="height:190px"><canvas id="calendar"></canvas></div>
+    <div class="legend"><span><i style="background:#e3edf3"></i>light: few drop-offs</span><span><i style="background:#1f4a6e"></i>dark: many drop-offs</span><span><i style="background:#fff;border:2px solid #a3432a"></i>some gear from that day came back late</span><span><i style="background:#e9e6df"></i>closed (Mondays)</span><span>❄ storm</span></div>
+  </section>
+  <div class="grid2">
+    <section class="panel">
+      <h2>Work coming in vs. hours available</h2>
+      <p class="sub">Hours of tuning work dropped off each week, compared with the hours Jameson can work. When the bars go above the line, a backlog builds.</p>
+      <div class="chart" style="height:260px"><canvas id="chWeekly"></canvas></div>
+      <div class="legend"><span><i style="background:#2b5f8a"></i>hours of work dropped off</span><span><i style="background:#e0ad38"></i>hours available</span></div>
+    </section>
+    <section class="panel">
+      <h2>How long each job took</h2>
+      <p class="sub">Each dot is one drop-off: the date it came in and the days until it was ready. Red dots missed the promise (the dashed line).</p>
+      <div class="chart" style="height:260px"><canvas id="chTurn"></canvas></div>
+      <div class="legend"><span><i style="background:#2b5f8a"></i>on time</span><span><i style="background:#a3432a"></i>late</span><span>- - promise</span></div>
+    </section>
+  </div>
+  <section class="panel">
+    <h2>Where the money goes</h2>
+    <p class="sub">Revenue for the season minus supplies, equipment and marketing.</p>
+    <div class="chart" style="height:200px"><canvas id="chMoney"></canvas></div>
+  </section>
+</div>
+<div data-page="many" hidden>
+  <section class="panel" id="many">
+    <h2>Run 300 seasons</h2>
+    <p class="sub">One season can be lucky or unlucky. This runs the current settings for 300 seasons, each with a different seed, and shows the typical result and the bad and good years. A recommendation has to hold up in bad years too.</p>
+    <div class="btns"><button class="b main" id="runMany">Run 300 seasons</button><span class="seed">Seed <input id="seedMany" type="number" value="100"><button class="b" id="newSeedMany">New</button></span></div>
+    <div class="runinfo" id="manyInfo">The same seed always gives the same 300 seasons, so running it twice gives the same answer. Change a slider, or press New for a fresh set of seasons.</div>
+    <div class="tablewrap" style="margin-top:10px"><table id="manyTable"></table></div>
+    <h3>Profit across 300 seasons</h3>
+    <div class="chart" style="height:200px"><canvas id="chHist"></canvas></div>
+  </section>
+  <section class="panel" id="compare">
+    <h2>Compare two runs side by side</h2>
+    <p class="sub">Run 300 seasons and press <b>Pin as A</b>. Then change a slider and run 300 seasons again. The table puts A next to your newest run (B), highlights what you changed, and shows the difference.</p>
+    <div class="btns"><button class="b" id="pinA">📌 Pin the last run as A</button><button class="b" id="clearPin">Clear pin</button></div>
+    <div class="tablewrap" style="margin-top:12px"><table id="compareTable"></table></div>
+  </section>
+</div>
+<div data-page="sweet" hidden>
+  <section class="panel" id="sweet">
+    <h2>Find the sweet spot: demand vs. capacity</h2>
+    <p class="sub">This checks the other half of the question: once demand goes up, can one tuner keep up? Pick what to sweep. The app steps it through its range, keeps every other setting where the sliders are now, and runs 120 seasons at each step. <b>Marketing spend</b> finds the highest profit that keeps on-time returns at or above the target. <b>Hours per week</b> finds the fewest hours Jameson needs to hit the target. Try moving the other sliders first (more marketing, a discount, a cheaper pass), then sweep hours.</p>
+    <div class="btns"><select id="sweepWhat"><option value="mkt">Sweep marketing spend ($0–$100)</option><option value="hours">Sweep hours per week (5–40)</option></select><span class="seed">On-time target <input id="target" type="number" value="95" min="50" max="100">%</span><button class="b blue" id="runSweet">Find the sweet spot</button></div>
+    <div class="chart" style="height:280px;margin-top:10px"><canvas id="chSweet"></canvas></div>
+    <div class="legend"><span><i style="background:#2f6b52"></i>average profit (left axis)</span><span><i style="background:#a3432a"></i>on-time returns % (right axis)</span><span>- - on-time target</span></div>
+    <p id="sweetOut" class="note"></p>
+  </section>
+</div>
+<div data-page="whatif" hidden>
+  <section class="panel" id="whatif">
+    <h2>What-if tester: one lever at a time</h2>
+    <p class="sub">The brief asks for each setting at three values, one at a time. Pick a lever. The three values come pre-filled with a business reason for each, and you can change them. Then pick what the other levers stay at while it runs. <b>Today's values</b> is what the brief asks for. <b>Our plan</b> checks that each part of the recommendation is the best choice once the rest of the plan is in place. Either way only one thing changes, so you know what caused the difference.</p>
+    <div class="btns"><select id="tBase"><option value="today">Others at today's values</option><option value="plan">Others at our plan</option></select><select id="tLever"></select><button class="b blue" id="runTest">Run this lever</button><button class="b" id="runAllTests">Run all levers</button></div>
+    <div class="tablewrap" style="margin-top:10px"><table class="tv" id="tValues"></table></div>
+    <div class="tablewrap" style="margin-top:12px"><table id="tResults"></table></div>
+    <div id="tMatchWrap" hidden><h3>Does it match our recommendation?</h3><ul class="trade" id="tMatch"></ul></div>
+    <div class="chart" style="height:220px;margin-top:10px"><canvas id="chTest"></canvas></div>
+    <div class="legend"><span><i style="background:#2f6b52"></i>at least 95% on time</span><span><i style="background:#a3432a"></i>below 95% on time</span></div>
+  </section>
+</div>
+<div data-page="prices" hidden>
+  <section class="panel" id="prices">
+    <h2>Pricing: what if a service cost more or less?</h2>
+    <p class="sub">A higher price brings in more per order but sends some customers elsewhere. A lower price does the opposite. Jamo's prices haven't changed in two seasons, so there's no real data on how customers react. That reaction is the <b>price sensitivity</b> estimate on Defaults &amp; evidence: at 0.5, a 10% higher price loses about 5% of those orders, and a 10% lower price brings about 5% more. The Season Pass keeps its own price slider in Settings.</p>
+    <div class="btns"><select id="prBase"><option value="today">Start from today's settings</option><option value="plan">Start from our plan (at today's prices)</option></select></div>
+    <div class="prgrid" id="prLevers"></div>
+    <div class="btns"><button class="b main" id="runPrices">Run my prices</button><button class="b" id="resetPrices">Back to today's prices</button><button class="b blue" id="testPrices">Test each service at three prices</button></div>
+    <div class="runinfo" id="prInfo">Move a price and press <b>Run my prices</b>. It runs 300 seasons at today's prices and 300 at yours.</div>
+    <div class="tablewrap"><table id="prTable"></table></div>
+    <div id="prSensWrap" hidden><h3>What if customers react more (or less) than we think?</h3>
+      <p class="sub">The price sensitivity is a guess, so this reruns your prices at other values. It shows how wrong the guess can be before your prices stop paying off.</p>
+      <div class="tablewrap"><table id="prSens"></table></div></div>
+    <div id="prEachWrap" hidden><h3>Each service at three prices</h3>
+      <p class="sub">One price at a time, with the other prices at today's values, 300 seasons each.</p>
+      <div class="tablewrap"><table id="prEach"></table></div>
+      <div class="chart" style="height:250px;margin-top:10px"><canvas id="chPrice"></canvas></div>
+      <div class="legend"><span><i style="background:#2f6b52"></i>more profit than today's prices</span><span><i style="background:#a3432a"></i>less profit than today's prices</span></div></div>
+  </section>
+</div>
+<div data-page="check" hidden>
+  <section class="panel" id="check">
+    <h2>Check the app</h2>
+    <h3>1. Does it reproduce a real number?</h3>
+    <p class="sub">With every lever at today's value, the app should match Jamo's 2025–26 season from the ledger. This runs the defaults for 500 seasons and compares the average to the real season.</p>
+    <div class="btns"><button class="b blue" id="runCheck">Run the check</button></div>
+    <div class="tablewrap" style="margin-top:10px"><table id="checkTable"></table></div>
+    <h3>2. Do extreme settings behave sensibly?</h3>
+    <p class="sub">Each test changes one setting to an extreme, keeps the rest at today's values, and runs 300 seasons.</p>
+    <div class="tablewrap"><table id="extremeTable"></table></div>
+    <div class="btns" style="margin-top:8px"><button class="b blue" id="runExtremes">Run the extreme tests</button></div>
+  </section>
+</div>
+<div data-page="rec" hidden>
+  <section class="panel" id="rec">
+    <div class="eyebrow">Our recommendation</div>
+    <h2 id="recTitle"></h2>
+    <p class="sub">This page runs the recommended settings next to today's settings, 300 seasons each, and then checks whether the plan still works when the winter or Jameson's schedule goes differently.</p>
+    <div class="callout why-rec" id="recWhy"></div>
+    <div class="tablewrap"><table class="recset" id="recSettings"></table></div>
+    <div class="btns" style="margin-top:12px"><button class="b main" id="runRec">Run the recommendation</button><button class="b" id="recFromSliders">Use my current slider settings instead</button><button class="b" id="recReset">Back to our recommendation</button></div>
+    <div class="runinfo" id="recInfo">Press <b>Run the recommendation</b>. It takes a second or two.</div>
+    <div class="kpis" id="recKpis"></div>
+    <div class="callout" id="recVerdict"></div>
+    <div id="recMore" hidden>
+      <h3>Does it hold up when things go differently?</h3>
+      <div class="tablewrap"><table id="recTable"></table></div>
+      <div class="chart" style="height:250px;margin-top:12px"><canvas id="chRec"></canvas></div>
+      <div class="legend"><span><i style="background:#8297ac"></i>today's settings</span><span><i style="background:#2f6b52"></i>recommended, at least 95% on time</span><span><i style="background:#a3432a"></i>recommended, below 95% on time</span></div>
+      <h3>The trade-off</h3>
+      <ul class="trade" id="recTrade"></ul>
+      <div id="recCacWrap">
+        <h3>What if new customers cost more than we think?</h3>
+        <p class="sub">The cost of a new customer is our biggest estimate, so this reruns the plan at fixed costs. It shows how wrong the estimate can be before the plan stops paying off.</p>
+        <div class="tablewrap"><table id="recCac"></table></div>
+      </div>
+      <div id="recFeeWrap">
+        <h3>What if customers mind the rush fee more than we think?</h3>
+        <p class="sub">How many weekend customers leave over the fee is an estimate too, so this reruns the plan with more of them going elsewhere. It shows how wrong the estimate can be before the fee stops paying off.</p>
+        <div class="tablewrap"><table id="recFee"></table></div>
+      </div>
+    </div>
+  </section>
+</div>
+<div data-page="assume" hidden>
+  <section class="panel" id="assume">
+    <h2>Defaults &amp; evidence</h2>
+    <p class="sub">These are the numbers behind the engine. Each one says where it comes from. The <span class="tag est">Estimate</span> ones are educated guesses, so you can change them here and rerun to see how much the answer depends on them.</p>
+    <div class="tablewrap"><table class="assume" id="assumeTable"></table></div>
+    <div class="btns" style="margin-top:8px"><button class="b" id="resetAssume">Reset to defaults</button></div>
+  </section>
+</div>
+<div data-page="tries" hidden>
+  <section class="panel" id="tries">
+    <h2>Your tries</h2>
+    <p class="sub">Every run adds a row here. Use <b>Copy table</b> to paste it into Excel or your slides, or <b>Save as a file</b> to download a spreadsheet file that opens in Excel.</p>
+    <div class="btns"><button class="b" id="copyTries">Copy table</button><button class="b" id="saveTries">Save as a file (.csv)</button><button class="b" id="clearTries">Clear</button><span id="copied" class="note"></span></div>
+    <div class="tablewrap" style="margin-top:10px"><table id="triesTable"></table></div>
+  </section>
+</div>
+</main>
+</div>
+<footer>Data: Jamo's Ski &amp; Board Repair ledger, 2024–25 and 2025–26 seasons. Job times, hours and turnaround promise from Jameson. Anything marked Estimate is an assumption you can change in "Defaults &amp; evidence".</footer>
+
+<script>
+"use strict";
+/* ---------------- Real data from the ledger ---------------- */
+// 2025-26 orders that were not Season Passes: [tunes, P-Tex, epoxy, pickup]
+const BASKETS=[[1,0,0,0],[0,1,1,1],[0,1,0,0],[1,0,0,1],[1,0,1,0],[0,1,0,0],[0,1,0,0],[1,0,1,0],[0,1,1,0],[0,1,0,0],[1,1,0,0],[1,0,0,0],[1,0,0,0],[2,0,0,0],[1,0,1,0],[1,0,1,0],[2,0,0,0],[0,1,1,0],[1,1,0,0],[0,0,1,1],[1,0,0,1],[1,1,0,0],[0,0,1,1],[0,1,0,0],[1,0,0,0],[1,0,1,0],[0,1,0,0],[1,1,0,1],[1,0,0,1],[1,0,0,1],[0,1,0,0],[0,2,0,0],[0,1,0,0],[1,1,0,1],[1,0,0,0],[0,1,0,0],[1,0,0,0],[1,0,1,0],[1,0,0,0],[1,0,0,0],[0,1,0,0],[1,0,0,0],[1,0,0,0],[1,0,0,0],[2,1,0,0],[2,0,0,0],[3,0,0,0]];
+const LEDGER={orders:53,revenue:2535,expenses:650,net:1885,supplies:120,equipment:530,customers:36,returningOrders:37,passes:6,passPickups:3,
+  month2425:[4,11,9,11,4,5], month2526:[1,10,13,15,7,7], prevCustomers:29, prevCameBack:20, orders2425:44, revenue2425:1930};
+const MONTHS=["Nov","Dec","Jan","Feb","Mar","Apr"];
+const PRICE={tune:30,ptex:20,epoxy:20,pickup:15};
+// open-window hours by weekday, Sun..Sat. Mon closed; Tue/Wed 8-11; Thu 8-8; Fri 5-8; Sat/Sun 8-8
+const WINDOW_H=[12,0,3,3,12,3,12];
+const WINDOW_TOTAL=45;
+const START=Date.UTC(2026,10,1), SEASON_DAYS=181, START_WD=0; // Nov 1 2026 is a Sunday
+
+/* ---------------- Levers ---------------- */
+const LEVERS=[
+ {id:"mkt",label:"Marketing spend",min:0,max:100,step:5,def:0,fmt:v=>"$"+v.toLocaleString()+" / month",
+  why:'<span class="tag owner">Owner</span><b>Today: $0 a month.</b> Jameson doesn\'t pay for ads. New customers come from word of mouth and the influencer codes, which only cost money when someone actually books. Each $ spent brings new customers at the "cost per new customer" in Defaults &amp; evidence. The group capped spending at <b>$100 a month</b>. At $0, the cost-per-new-customer numbers aren\'t used at all.',
+  tests:[0,50,100],reasons:["Today: no paid ads.","Half the cap, a small test budget.","The group's $100-a-month cap, the most Jamo's will spend."]},
+ {id:"fee",label:"Weekend rush fee (demand-based price)",min:0,max:20,step:1,def:0,fmt:v=>"+$"+v+" per order",
+  why:'<span class="tag owner">Owner</span><b>Today: $0.</b> Prices are the same every day. This is the group\'s "price changes with demand" idea. Friday through Sunday is when most gear comes in, so those days pay extra. Some customers move to a Tue–Thu drop-off, a few go elsewhere, and the rest pay the fee.',
+  tests:[0,10,15],reasons:["Today: same price every day.","Our plan: about a third of a tune, enough to move some weekend drop-offs to Tuesday through Thursday.","Same as the pickup fee ($15), the most customers already pay for convenience."]},
+ {id:"disc",label:"Repeat customer discount",min:0,max:30,step:5,def:0,fmt:v=>v+"% off",
+  why:'<span class="tag ledger">Ledger</span><b>Today: 0%.</b> 37 of last season\'s 53 orders came from people who had used Jamo\'s before, with no discount at all. 20 of the 29 customers from 2024–25 came back in 2025–26. A discount brings some extra repeat orders, but it also cuts the price for everyone who would have come back anyway.',
+  tests:[0,10,20],reasons:["Today: no discount.","The group's middle option, a common loyalty discount.","The group's high option."]},
+ {id:"pass",label:"Season Pass price",min:50,max:200,step:5,def:100,fmt:v=>"$"+v,
+  why:'<span class="tag ledger">Ledger</span><b>Today: $100.</b> 6 of last season\'s 53 orders were Season Passes. A pass holder pays once and comes back for more tunes at no extra cost. So a cheaper pass sells more but adds free work to Jameson\'s week.',
+  tests:[100,75,150],planNote:"Pass prices from $100 to $150 land within about $50 of each other, and the order flips from run to run, so it's mostly luck. We keep today's $100.",reasons:["Today's price.","Cheaper, the same as 2½ tunes, to sell more passes.","The same as 5 tunes, for the customers who ride the most."]},
+ {id:"hours",label:"Hours Jameson can tune per week",min:5,max:40,step:1,def:25,fmt:v=>v+" hours",
+  why:'<span class="tag owner">Owner</span><b>Today: 25 hours.</b> Jameson said he can really tune 20 to 30 hours a week, so the default is the middle. The app spreads those hours evenly over the six days he\'s open, Tuesday to Sunday, with Mondays off. Our plan uses <b>10 hours</b>, the sweet spot: the fewest hours that keep at least 95% of gear on time with the plan. The open times (Tue and Wed mornings, Thu, Sat and Sun all day, Fri evening) are for drop-offs and pickups, and he can tune outside them. This is the capacity lever.',
+  tests:[25,10,35],best:"fewest",reasons:["The middle of Jameson's 20–30 hours.","Our plan: the fewest hours that keep 95% of gear on time (Sweet spot page).","Winter break, with no classes."]},
+ {id:"snow",label:"Snowstorms this winter",min:0,max:30,step:1,def:10,defWord:"typical",noBest:true,fmt:v=>"about "+Math.round(SEASON_DAYS*v/100)+" storm days",
+  why:'<span class="tag est">Estimate</span><b>Typical: about 18 storm days</b>, or one day in ten. Nobody controls the snow, so this isn\'t a decision. It\'s here to test a plan against a dry winter and a big snow year. After each storm, demand doubles for two days, because everyone wants a fresh wax for the powder. More storms means more customers over the season. The snow on your screen follows this slider.',
+  tests:[10,5,20],reasons:["A typical winter in the app: a storm about one day in ten.","A dry winter with half the storms. Fewer powder days means fewer tunes.","A big snow year with twice the storms."]},
+ {id:"promise",label:"Turnaround promise",min:1,max:7,step:1,def:3,fmt:v=>v+(v==1?" day":" days"),
+  why:'<span class="tag owner">Owner</span><b>Today: 3 days.</b> Jameson promises gear back in 2–3 days, so the default is the outer edge of that promise. A job is <b>late</b> if it is ready after this many days. When the backlog would break the promise, half of new customers go elsewhere.',
+  tests:[3,2,5],planNote:"A longer promise only looks better here because the app can't count customers who would pick a shop with a faster promise. Jameson keeps his 3-day promise. The trade-off is named on Our recommendation.",reasons:["Jameson's promise today (2–3 days).","The fast end of his promise, as a selling point.","A looser promise, which gives more room in the rush."]},
+];
+
+/* ---------------- Assumptions (editable) ---------------- */
+const ASSUME=[
+ {id:"baseOrders",label:"Orders in a season before any lever changes",def:53,step:1,src:"ledger",why:"Last season (2025–26) had 53 paid orders. 2024–25 had 44."},
+ {id:"retShare",label:"Share of orders from returning customers",def:70,step:1,unit:"%",src:"ledger",why:"37 of the 53 orders in 2025–26 came from customers who had been to Jamo's before (matched by name)."},
+ {id:"discResp",label:"Extra repeat orders per 1% discount",def:1,step:0.1,unit:"%",src:"est",why:"At 1, a 10% discount brings 10% more repeat orders. It's an estimate: with no discount, 20 of 29 customers already came back, so the extra pull may be smaller. Try 0.5 and 2."},
+ {id:"cacLo",label:"Cost per new customer from marketing: low",def:15,step:1,unit:"$",src:"est",why:"<b>Only used when Marketing spend is above $0.</b> At $0 the app adds no marketing customers, and today's 53 orders already include word of mouth and the influencer codes. Low: the influencer codes cost about $15 per new customer, the $5 paid to the brand plus 20% off an average $47.83 order (about $9.57). That's the cheapest way Jamo's gets a customer today, so paid ads probably won't beat it."},
+ {id:"cacMid",label:"Cost per new customer: typical",def:30,step:1,unit:"$",src:"est",why:"Jamo's has never paid for ads, so there's no real number yet. An ad reaches people who don't already follow someone vouching for Jamo's, so we assume about double the influencer cost."},
+ {id:"cacHi",label:"Cost per new customer: high",def:50,step:1,unit:"$",src:"est",why:"A season where the ads mostly miss. Each season the app draws a random cost between low and high, most often near typical. Our recommendation page reruns the plan at higher costs to show where marketing stops paying off."},
+ {id:"ordPerCust",label:"Orders per new customer per season",def:1.47,step:0.01,src:"ledger",why:"53 orders from 36 different customers in 2025–26 is 1.47 orders each."},
+ {id:"feeShift",label:"Rush fee: share who move to a weekday, per $1",def:3,step:0.5,unit:"%",src:"est",why:"At $10, 30% of weekend customers drop off Tue–Thu instead (capped at 60%)."},
+ {id:"feeLost",label:"Rush fee: share who go elsewhere, per $1",def:1,step:0.5,unit:"%",src:"est",why:"At $10, 10% of weekend customers go to another shop (capped at 50%). Most still pay, because a $10 fee is small next to a $30–$50 order."},
+ {id:"priceResp",label:"Price sensitivity: % fewer orders for each 1% higher price",def:0.5,step:0.1,src:"est",why:"Used only on the Pricing page. At 0.5, a 10% higher price loses about 5% of those orders and a 10% lower price brings about 5% more. Prices haven't changed in two seasons, so there's no data. 0.5 matches the rush fee estimate: $1 more is about 2% of an average $47.83 order, and it loses about 1% of customers."},
+ {id:"passShare",label:"Share of orders that are Season Passes at $100",def:11.3,step:0.1,unit:"%",src:"ledger",why:"6 of 53 orders in 2025–26."},
+ {id:"passResp",label:"Pass price response",def:1.5,step:0.1,src:"est",why:"How strongly pass sales react to price. At 1.5, a $75 pass sells about 54% more passes than at $100, and a $150 pass about 46% fewer."},
+ {id:"passVisits",label:"Free extra visits per pass holder (max)",def:3,step:1,src:"est",why:"A $100 pass only pays off after more than 3 tunes at $30. So a buyer plans on at least 2 more visits after the first one. Each pass holder gets a random 1 to this many extra visits."},
+ {id:"tTune",label:"Minutes for a clean, wax & sharpen",def:45,step:5,unit:"min",src:"owner",why:"Jameson's estimate, per pair of skis or board."},
+ {id:"tPtex",label:"Minutes for a P-Tex base repair",def:20,step:5,unit:"min",src:"owner",why:"Jameson's estimate."},
+ {id:"tEpoxy",label:"Minutes for an epoxy top repair",def:20,step:5,unit:"min",src:"owner",why:"Jameson's estimate. Epoxy also needs an overnight cure, so it is ready the next day."},
+ {id:"tDrive",label:"Minutes of driving per pickup",def:30,step:5,unit:"min",src:"owner",why:"Jameson's estimate. 12 of 53 orders in 2025–26 had pickup ($15)."},
+ {id:"jobVar",label:"Job time varies by ±",def:25,step:5,unit:"%",src:"est",why:"A badly gouged base takes longer than a light wax. Each job's time is drawn between −25% and +25% of the estimate (triangular)."},
+ {id:"stormMult",label:"Demand after a storm (×)",def:2,step:0.1,src:"est",why:"Everyone wants a fresh wax for the powder, so demand doubles for the 2 days after a storm. How many storms there are is the 'Snowstorms this winter' slider. A typical winter (about 18 storm days) is scaled to match the ledger."},
+ {id:"balk",label:"Customers who go elsewhere when the wait breaks the promise",def:50,step:5,unit:"%",src:"est",why:"Half wait anyway, because they trust Jamo's. Half take their gear to a shop."},
+ {id:"supplies",label:"Supplies per job",def:2.26,step:0.01,unit:"$",src:"ledger",why:"$120 of wax and supplies over 53 orders in 2025–26."},
+ {id:"equip",label:"Equipment for the season",def:375,step:5,unit:"$",src:"ledger",why:"The average of the last two seasons: $530 (the electric edge sharpener, 2025–26) and $220 (this season so far), so ($530 + $220) ÷ 2 = $375. Check the app uses the real $530 when it rebuilds the 2025–26 season."},
+];
+
+/* ---------------- State ---------------- */
+const P={}; LEVERS.forEach(l=>P[l.id]=l.def);
+const A={}; ASSUME.forEach(a=>A[a.id]=a.def);
+const $=id=>document.getElementById(id);
+const money=v=>(v<0?"−$":"$")+Math.round(Math.abs(v)).toLocaleString();
+const pct=v=>(Math.round(v*1000)/10).toFixed(1)+"%";
+const r1=v=>(Math.round(v*10)/10).toFixed(1);
+
+/* ---------------- Random numbers ---------------- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+function poisson(rng,l){if(l<=0)return 0;if(l>40){let n=Math.round(l+Math.sqrt(l)*gauss(rng));return Math.max(0,n);}const L=Math.exp(-l);let k=0,p=1;do{k++;p*=rng();}while(p>L);return k-1;}
+function gauss(rng){let u=0,v=0;while(!u)u=rng();while(!v)v=rng();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function tri(rng,a,c,b){const u=rng();const f=(c-a)/(b-a||1);return u<f?a+Math.sqrt(u*(b-a)*(c-a)):b-Math.sqrt((1-u)*(b-a)*(b-c));}
+
+/* ---------------- Calendar of the season ---------------- */
+const DAYS=[];(function(){const mi=[0,0];for(let d=0;d<SEASON_DAYS;d++){const dt=new Date(START+d*864e5);const m=dt.getUTCMonth();const idx=m>=10?m-10:m+2;DAYS.push({d,wd:dt.getUTCDay(),mi:idx,date:dt});}})();
+const wdOf=d=>(START_WD+d)%7;
+// demand shape: month share from both seasons, spread within the month by open-window hours
+const SHAPE=(function(){const tot=MONTHS.map((_,i)=>LEDGER.month2425[i]+LEDGER.month2526[i]);const sum=tot.reduce((a,b)=>a+b,0);
+  const mw=MONTHS.map(()=>0);DAYS.forEach(x=>mw[x.mi]+=WINDOW_H[x.wd]);
+  return DAYS.map(x=>tot[x.mi]/sum*WINDOW_H[x.wd]/mw[x.mi]);})();
+const SHAPE_CUM=(function(){const c=[0];SHAPE.forEach(s=>c.push(c[c.length-1]+s));return c;})();
+
+const TYPICAL_SNOW=10; // % of days with a storm in a typical winter; demand is scaled so this matches the ledger
+/* ---------------- The engine ---------------- */
+function simulate(p,a,seed,record){
+  const rng=mulberry32(seed>>>0);
+  const capOf=d=>wdOf(d)===1?0:p.hours*60/6;
+  const disc=p.disc/100, retShare=a.retShare/100;
+  const R=a.baseOrders*retShare*(1+a.discResp*disc);
+  const N=a.baseOrders*(1-retShare);
+  const cac=tri(rng,Math.min(a.cacLo,a.cacMid),a.cacMid,Math.max(a.cacHi,a.cacMid));
+  const newCust=p.mkt*6/Math.max(1,cac);
+  const M=newCust*a.ordPerCust;
+  const T=R+N+M, pRet=T>0?R/T:0;
+  const PR={tune:p.ptune??PRICE.tune,ptex:p.pptex??PRICE.ptex,epoxy:p.pepoxy??PRICE.epoxy,pickup:p.ppickup??PRICE.pickup};
+  const priced=PR.tune!==PRICE.tune||PR.ptex!==PRICE.ptex||PR.epoxy!==PRICE.epoxy||PR.pickup!==PRICE.pickup;
+  const passShare=Math.min(0.6,a.passShare/100*Math.pow(100/p.pass,a.passResp));
+  const sp=p.snow/100, Em=1+(1-Math.pow(1-TYPICAL_SNOW/100,2))*(a.stormMult-1);
+  const storm=new Array(SEASON_DAYS).fill(false);for(let d=0;d<SEASON_DAYS;d++)storm[d]=rng()<sp;
+  const shifted=Array.from({length:SEASON_DAYS},()=>[]);
+  const passDue=new Array(SEASON_DAYS).fill(0);
+  const v=a.jobVar/100, jt=()=>tri(rng,1-v,1,1+v);
+  const queue=[];let qMin=0;
+  const res={revenue:0,orders:0,passesSold:0,passVisits:0,walked:0,walkedRev:0,feeLost:0,priceLost:0,feeMoved:0,feeRev:0,discGiven:0,
+    late:0,jobs:0,taSum:0,taMax:0,worked:0,workedIn:0,capIn:0,mktCost:p.mkt*6,newFromMkt:newCust,cac,
+    weekWork:new Array(26).fill(0),weekCap:new Array(26).fill(0),dayDrops:new Array(SEASON_DAYS).fill(0),dayLate:new Array(SEASON_DAYS).fill(0),
+    storm,dots:[],lastDay:0,dayQ:[],dayQMin:[]};
+  const project=(d,mins)=>{let rem=mins,x=d+1;for(let k=0;k<120;k++){const c=capOf(x);if(rem<=c+1e-9)return x-d;rem-=c;x++;}return 999;};
+  const accept=(d,mins,epoxy,rev,kind)=>{queue.push({drop:d,rem:mins,epoxy,kind});qMin+=mins;res.weekWork[Math.min(25,Math.floor(d/7))]+=mins;res.dayDrops[d]++;};
+  function newOrder(d,ret,wasShifted,forced){
+    const wd=wdOf(d), peak=(wd===5||wd===6||wd===0);
+    if(peak&&p.fee>0&&!wasShifted){
+      const lost=Math.min(.5,a.feeLost/100*p.fee), mv=Math.min(.6,a.feeShift/100*p.fee), u=rng();
+      if(u<lost){res.feeLost++;return;}
+      if(u<lost+mv){let d2=d+1;while(d2<SEASON_DAYS&&![2,3,4].includes(wdOf(d2)))d2++;if(d2<SEASON_DAYS){shifted[d2].push(ret);res.feeMoved++;return;}}
+    }
+    const isPass=forced?false:rng()<passShare;let mins=0,rev=0,epoxy=false,pickup=false,extra=null;
+    if(isPass){pickup=rng()<LEDGER.passPickups/LEDGER.passes;mins=a.tTune*jt()+(pickup?a.tDrive*jt():0);rev=p.pass+(pickup?PR.pickup:0);}
+    else{const b=forced||BASKETS[Math.floor(rng()*BASKETS.length)];for(let i=0;i<b[0];i++)mins+=a.tTune*jt();for(let i=0;i<b[1];i++)mins+=a.tPtex*jt();for(let i=0;i<b[2];i++)mins+=a.tEpoxy*jt();
+      if(b[3])mins+=a.tDrive*jt();epoxy=b[2]>0;pickup=!!b[3];rev=b[0]*PR.tune+b[1]*PR.ptex+b[2]*PR.epoxy+(b[3]?PR.pickup:0);
+      // price change: fewer orders when this order costs more than today, extra orders when it costs less
+      if(priced&&!forced){const base=b[0]*PRICE.tune+b[1]*PRICE.ptex+b[2]*PRICE.epoxy+(b[3]?PRICE.pickup:0);const f=Math.pow(Math.max(1,rev)/base,-a.priceResp);
+        if(f<1){if(rng()>f){res.priceLost++;return;}}else if(f>1&&rng()<f-1)extra=b;}}
+    let dsc=ret?rev*disc:0;rev-=dsc;
+    let fee=(peak&&p.fee>0)?p.fee:0;rev+=fee;
+    const ta=project(d,qMin+mins)+(epoxy?1:0);
+    if(ta>p.promise&&rng()<a.balk/100){res.walked++;res.walkedRev+=rev;return;}
+    res.revenue+=rev;res.orders++;res.discGiven+=dsc;res.feeRev+=fee;
+    if(isPass){res.passesSold++;const k=1+Math.floor(rng()*Math.max(1,a.passVisits));
+      for(let i=0;i<k;i++){const lo=SHAPE_CUM[Math.min(SEASON_DAYS,d+7)],hi=SHAPE_CUM[SEASON_DAYS];if(hi-lo<1e-6)break;const u=lo+rng()*(hi-lo);
+        let x=d+7;while(x<SEASON_DAYS-1&&SHAPE_CUM[x+1]<u)x++;if(x<SEASON_DAYS)passDue[x]++;}}
+    accept(d,mins,epoxy,rev,isPass?"pass":"order");
+    if(extra)newOrder(d,ret,false,extra);
+  }
+  let d=0;
+  for(;d<SEASON_DAYS+200;d++){
+    if(d<SEASON_DAYS){
+      const mult=((d>=1&&storm[d-1])||(d>=2&&storm[d-2]))?a.stormMult:1;
+      const lam=T*SHAPE[d]*mult/Em;
+      const n=WINDOW_H[wdOf(d)]>0?poisson(rng,lam):0;
+      for(let i=0;i<n;i++)newOrder(d,rng()<pRet,false);
+      for(const ret of shifted[d])newOrder(d,ret,true);
+      for(let i=0;i<passDue[d];i++){res.passVisits++;accept(d,a.tTune*jt(),false,0,"visit");}
+    }else if(!queue.length)break;
+    let cap=capOf(d);
+    if(d<SEASON_DAYS){res.capIn+=cap;res.weekCap[Math.min(25,Math.floor(d/7))]+=cap;}
+    while(cap>1e-9&&queue.length&&queue[0].drop<d){const j=queue[0];const w=Math.min(cap,j.rem);j.rem-=w;cap-=w;qMin-=w;res.worked+=w;if(d<SEASON_DAYS)res.workedIn+=w;
+      if(j.rem<=1e-9){queue.shift();const ta=d-j.drop+(j.epoxy?1:0);res.jobs++;res.taSum+=ta;res.taMax=Math.max(res.taMax,ta);
+        const late=ta>p.promise;if(late){res.late++;if(j.drop<SEASON_DAYS)res.dayLate[j.drop]++;}
+        if(record)res.dots.push([j.drop,ta,late]);}}
+    if(record&&d<SEASON_DAYS){res.dayQ[d]=queue.map(j=>(j.kind==="visit"?2:j.epoxy?1:0)+(d-j.drop>=p.promise?10:0));res.dayQMin[d]=qMin;}
+  }
+  res.lastDay=d;
+  res.supplies=a.supplies*(res.orders+res.passVisits);
+  res.equip=a.equip;
+  res.costs=res.supplies+res.equip+res.mktCost;
+  res.profit=res.revenue-res.costs;
+  res.onTime=res.jobs?1-res.late/res.jobs:1;
+  res.avgTA=res.jobs?res.taSum/res.jobs:0;
+  res.busy=res.capIn?res.workedIn/res.capIn:0;
+  res.lost=res.walked+res.feeLost+res.priceLost;
+  return res;
+}
+function many(p,a,n,seed0){const out=[];for(let i=0;i<n;i++)out.push(simulate(p,a,(seed0+i*7919)>>>0,false));return out;}
+const quant=(arr,q)=>{const s=[...arr].sort((x,y)=>x-y);const i=(s.length-1)*q,lo=Math.floor(i),hi=Math.ceil(i);return s[lo]+(s[hi]-s[lo])*(i-lo);};
+const mean=arr=>arr.reduce((x,y)=>x+y,0)/arr.length;
+function summarize(rs){const f=k=>rs.map(r=>r[k]);return{
+  profit:mean(f("profit")),profit10:quant(f("profit"),.1),profit90:quant(f("profit"),.9),
+  revenue:mean(f("revenue")),orders:mean(f("orders")),onTime:mean(f("onTime")),onTime10:quant(f("onTime"),.1),
+  avgTA:mean(f("avgTA")),taMax:mean(f("taMax")),busy:mean(f("busy")),lost:mean(f("lost")),walked:mean(f("walked")),feeLost:mean(f("feeLost")),priceLost:mean(f("priceLost")),
+  late:mean(f("late")),passVisits:mean(f("passVisits")),passesSold:mean(f("passesSold")),costs:mean(f("costs")),supplies:mean(f("supplies"))};}
+
+/* ---------------- Settings UI ---------------- */
+function buildLevers(){
+  $("levers").innerHTML=LEVERS.map(l=>`<div class="lever"><div class="top"><label for="lv_${l.id}">${l.label}</label><span class="val" id="lvv_${l.id}"></span></div>
+    <input type="range" id="lv_${l.id}" min="${l.min}" max="${l.max}" step="${l.step}" value="${P[l.id]}">
+    <div class="scale"><span>${l.fmt(l.min)}</span><button class="reset" data-reset="${l.id}">${l.defWord||"today"}: ${l.fmt(l.def)}</button><span>${l.fmt(l.max)}</span></div>
+    <div class="why">${l.why}</div></div>`).join("");
+  LEVERS.forEach(l=>{const el=$("lv_"+l.id);const upd=()=>{P[l.id]=+el.value;$("lvv_"+l.id).textContent=l.fmt(P[l.id]);};el.addEventListener("input",upd);upd();});
+  document.querySelectorAll("[data-reset]").forEach(b=>b.addEventListener("click",()=>setLever(b.dataset.reset,LEVERS.find(l=>l.id===b.dataset.reset).def)));
+}
+function setLever(id,v){P[id]=v;$("lv_"+id).value=v;$("lvv_"+id).textContent=LEVERS.find(l=>l.id===id).fmt(v);}
+$("resetAll").onclick=()=>{LEVERS.forEach(l=>setLever(l.id,l.def));markPreset(null);};
+/* ---------------- One-click scenarios ---------------- */
+const PRESETS=[
+ {name:"Today",set:{},note:"Every slider is back at today's value."},
+ {name:"Our plan",set:{mkt:100,fee:10,hours:10},note:"Our recommendation: marketing at the $100 cap, a $10 weekend rush fee and 10 hours a week of tuning. The $35 tune price is tested on the Pricing page."},
+ {name:"Growth push",set:{mkt:100},note:"Marketing at the $100 cap. Everything else stays as it is today."},
+ {name:"Loyalty deal",set:{disc:20},note:"20% off for repeat customers."},
+ {name:"Big snow year",set:{snow:20},note:"Twice the usual storms, so more people want a tune."},
+ {name:"Dry winter",set:{snow:5},note:"Half the usual storms."},
+ {name:"Busy semester",set:{hours:8},note:"Jameson only has 8 hours a week to tune."},
+ {name:"Swamped",set:{mkt:100,snow:20,hours:5,promise:2},note:"The stress test: max marketing, a big snow year, only 5 hours a week and a 2-day promise."}];
+function markPreset(i){document.querySelectorAll("#presets .chip").forEach((c,k)=>c.classList.toggle("on",k===i));if(i==null)$("presetNote").textContent="Pick one to set the sliders, then press Run.";}
+function buildPresets(){$("presets").innerHTML=PRESETS.map((q,i)=>`<button class="chip" data-preset="${i}">${q.name}</button>`).join("");
+  document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>{const i=+b.dataset.preset,q=PRESETS[i];LEVERS.forEach(l=>setLever(l.id,l.id in q.set?q.set[l.id]:l.def));markPreset(i);
+    $("presetNote").innerHTML=`<b>${q.name}:</b> ${q.note} Now press Run.`;}));
+  document.querySelectorAll("#levers input[type=range]").forEach(el=>el.addEventListener("input",()=>markPreset(null)));
+  document.querySelectorAll("[data-reset]").forEach(el=>el.addEventListener("click",()=>markPreset(null)));}
+const settingsText=p=>LEVERS.map(l=>l.fmt(p[l.id])).join(" · ");
+const isDefault=p=>LEVERS.every(l=>p[l.id]===l.def);
+
+function buildAssume(){
+  const tagName={ledger:"Ledger",owner:"Owner",est:"Estimate"};
+  $("assumeTable").innerHTML=`<tr><th class="l">Number</th><th>Value</th><th class="l">Source</th><th class="l">Why</th></tr>`+
+   ASSUME.map(x=>`<tr><td class="l">${x.label}</td><td><input type="number" id="as_${x.id}" step="${x.step}" value="${A[x.id]}"> ${x.unit||""}</td><td class="l"><span class="tag ${x.src}">${tagName[x.src]}</span></td><td class="l">${x.why}</td></tr>`).join("");
+  ASSUME.forEach(x=>$("as_"+x.id).addEventListener("change",e=>{const v=parseFloat(e.target.value);if(!isNaN(v))A[x.id]=v;}));
+  const L=LEDGER;
+  $("ledgerTable").innerHTML=`<tr><th class="l">Item</th><th>2024–25</th><th>2025–26</th></tr>
+   <tr><td>Paid orders</td><td>${L.orders2425}</td><td>${L.orders}</td></tr>
+   <tr><td>Revenue</td><td>$${L.revenue2425.toLocaleString()}</td><td>$${L.revenue.toLocaleString()}</td></tr>
+   <tr><td>Expenses</td><td>$225</td><td>$${L.expenses} ($530 sharpener + $120 supplies)</td></tr>
+   <tr><td>Net income</td><td>$1,705</td><td>$${L.net.toLocaleString()}</td></tr>
+   <tr><td>Season Passes sold</td><td>6</td><td>6</td></tr>
+   <tr><td>Orders with pickup</td><td>10</td><td>12</td></tr>
+   <tr><td>Different customers</td><td>29</td><td>36</td></tr>
+   <tr><td>Orders by month (Nov–Apr)</td><td>${L.month2425.join(", ")}</td><td>${L.month2526.join(", ")}</td></tr>`;
+}
+$("resetAssume").onclick=()=>{ASSUME.forEach(x=>A[x.id]=x.def);buildAssume();};
+
+/* ---------------- Charts (no libraries, so the file works offline) ---------------- */
+function setupCanvas(c){const box=c.parentElement;const dpr=window.devicePixelRatio||1;const w=Math.max(200,box.clientWidth||600),h=box.clientHeight||240;c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.width=w+"px";c.style.height=h+"px";const g=c.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);g.font=(document.body.classList.contains("present")?"15px":"12px")+" Outfit,-apple-system,Segoe UI,Roboto,Arial";return{g,w,h};}
+function niceMax(v){if(v<=0)return 1;const e=Math.pow(10,Math.floor(Math.log10(v)));const f=v/e;return(f<=1?1:f<=2?2:f<=5?5:10)*e;}
+function axes(g,x0,y0,x1,y1,ymin,ymax,fmt,ticks=5){g.strokeStyle="#e6e2d9";g.fillStyle="#5b6670";g.lineWidth=1;g.textAlign="right";g.textBaseline="middle";
+  for(let i=0;i<=ticks;i++){const v=ymin+(ymax-ymin)*i/ticks,y=y1-(y1-y0)*i/ticks;g.beginPath();g.moveTo(x0,y);g.lineTo(x1,y);g.stroke();g.fillText(fmt(v),x0-6,y);}}
+function drawWeekly(r){const {g,w,h}=setupCanvas($("chWeekly"));const x0=44,x1=w-8,y0=10,y1=h-28;
+  const work=r.weekWork.map(m=>m/60),cap=r.weekCap.map(m=>m/60);const ymax=niceMax(Math.max(...work,...cap)*1.1);
+  axes(g,x0,y0,x1,y1,0,ymax,v=>Math.round(v)+"h");const n=26,bw=(x1-x0)/n;
+  work.forEach((v,i)=>{const bh=(y1-y0)*v/ymax;g.fillStyle=v>cap[i]+.01?"#a3432a":"#2b5f8a";g.fillRect(x0+i*bw+2,y1-bh,bw-4,bh);});
+  g.strokeStyle="#e0ad38";g.lineWidth=3;g.beginPath();cap.forEach((v,i)=>{const x=x0+i*bw+bw/2,y=y1-(y1-y0)*v/ymax;i?g.lineTo(x,y):g.moveTo(x,y);});g.stroke();
+  g.fillStyle="#5b6670";g.textAlign="center";g.textBaseline="top";for(let i=0;i<n;i+=4){const dt=new Date(START+i*7*864e5);g.fillText(MONTHS[(dt.getUTCMonth()+2)%12]+" "+dt.getUTCDate(),x0+i*bw+bw/2,y1+6);}}
+function drawTurn(r,p){const {g,w,h}=setupCanvas($("chTurn"));const x0=36,x1=w-8,y0=10,y1=h-28;
+  const ymax=Math.max(p.promise+2,niceMax(Math.max(1,...r.dots.map(d=>d[1]))));axes(g,x0,y0,x1,y1,0,ymax,v=>Math.round(v)+"d",Math.min(ymax,6));
+  const X=d=>x0+(x1-x0)*d/SEASON_DAYS,Y=v=>y1-(y1-y0)*v/ymax;
+  g.setLineDash([6,4]);g.strokeStyle="#13202a";g.lineWidth=1.5;g.beginPath();g.moveTo(x0,Y(p.promise));g.lineTo(x1,Y(p.promise));g.stroke();g.setLineDash([]);
+  r.dots.forEach(([d,ta,late],i)=>{const j1=((i*9301+49297)%233280)/233280-.5,j2=((i*4253+1931)%1009)/1009-.5;g.fillStyle=late?"rgba(163,67,42,.88)":"rgba(43,95,138,.55)";g.beginPath();g.arc(X(d)+j1*2,Y(ta)+j2*4,3,0,7);g.fill();});
+  g.fillStyle="#5b6670";g.textAlign="center";g.textBaseline="top";let last=-1;DAYS.forEach(x=>{if(x.mi!==last){last=x.mi;g.fillText(MONTHS[x.mi],X(x.d)+12,y1+6);}});}
+function drawMoney(r){const {g,w,h}=setupCanvas($("chMoney"));const rows=[["Revenue",r.revenue,"#2b5f8a"],["Supplies",-r.supplies,"#b9874a"],["Equipment",-r.equip,"#b9874a"],["Marketing",-r.mktCost,"#b9874a"],["Profit",r.profit,r.profit>=0?"#2f6b52":"#a3432a"]];
+  const x0=90,x1=w-80,mx=Math.max(...rows.map(x=>Math.abs(x[1])),1),bh=(h-10)/rows.length;
+  rows.forEach(([lab,v,col],i)=>{const y=5+i*bh;g.fillStyle="#13202a";g.textAlign="right";g.textBaseline="middle";g.fillText(lab,x0-8,y+bh/2);
+    const len=(x1-x0)*Math.abs(v)/mx;g.fillStyle=col;g.fillRect(x0,y+5,Math.max(1,len),bh-10);g.fillStyle="#13202a";g.textAlign="left";g.fillText(money(v),x0+len+6,y+bh/2);});}
+function drawHist(rs){const {g,w,h}=setupCanvas($("chHist"));const vals=rs.map(r=>r.profit);const lo=Math.min(...vals),hi=Math.max(...vals);const nb=20,step=(hi-lo)/nb||1;
+  const bins=new Array(nb).fill(0);vals.forEach(v=>bins[Math.min(nb-1,Math.floor((v-lo)/step))]++);const x0=36,x1=w-8,y0=10,y1=h-28,ymax=niceMax(Math.max(...bins));
+  axes(g,x0,y0,x1,y1,0,ymax,v=>Math.round(v),4);const bw=(x1-x0)/nb;bins.forEach((c,i)=>{const bh=(y1-y0)*c/ymax;g.fillStyle=lo+i*step<0?"#a3432a":"#2f6b52";g.fillRect(x0+i*bw+1,y1-bh,bw-2,bh);});
+  g.fillStyle="#5b6670";g.textAlign="center";g.textBaseline="top";for(let i=0;i<=nb;i+=5)g.fillText(money(lo+i*step),x0+i*bw,y1+6);}
+function drawCalendar(r,upto){const c=$("calendar");const weeks=Math.ceil((SEASON_DAYS+START_WD)/7);const x0=30,y0=18;const cw=c.parentElement.clientWidth||600;const cs=Math.max(10,Math.min(24,Math.floor((cw-x0-4)/weeks)-2));c.parentElement.style.height=(y0+7*(cs+2)+4)+"px";const {g,w,h}=setupCanvas(c);
+  const maxD=Math.max(3,...r.dayDrops);const wdn=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];g.fillStyle="#5b6670";g.textAlign="right";g.textBaseline="middle";
+  wdn.forEach((n,i)=>{if(i%2===0)g.fillText(n,x0-4,y0+i*(cs+2)+cs/2);});let last=-1;
+  DAYS.forEach(x=>{const col=Math.floor((x.d+START_WD)/7),row=x.wd,X=x0+col*(cs+2),Y=y0+row*(cs+2);
+    if(x.mi!==last){last=x.mi;g.fillStyle="#13202a";g.textAlign="left";g.textBaseline="alphabetic";g.fillText(MONTHS[x.mi],X,y0-5);}
+    if(x.d>upto){g.fillStyle="#f1efe9";g.fillRect(X,Y,cs,cs);return;}
+    if(WINDOW_H[x.wd]===0){g.fillStyle="#e9e6df";g.fillRect(X,Y,cs,cs);}
+    else{const t=r.dayDrops[x.d]/maxD;g.fillStyle=r.dayDrops[x.d]?`rgb(${Math.round(227-196*t)},${Math.round(237-163*t)},${Math.round(243-133*t)})`:"#f7f5f0";g.fillRect(X,Y,cs,cs);}
+    if(r.dayLate[x.d]){g.strokeStyle="#a3432a";g.lineWidth=2;g.strokeRect(X+1,Y+1,cs-2,cs-2);}
+    if(r.storm[x.d]&&cs>=12){g.fillStyle="#13202a";g.textAlign="center";g.textBaseline="middle";g.font=Math.round(cs*.6)+"px sans-serif";g.fillText("❄",X+cs/2,Y+cs/2+1);g.font="12px Outfit,-apple-system,Segoe UI,Roboto,Arial";}
+  });
+}
+
+/* ---------------- KPIs ---------------- */
+function kpiHTML(r,p,partial){const cls=(v,good,warn)=>v>=good?"good":v>=warn?"warn":"bad";
+  return `<div class="kpi ${r.profit>=0?"good":"bad"}"><div class="n">${money(r.profit)}</div><div class="l">profit${partial?" so far":""}</div></div>
+  <div class="kpi"><div class="n">${money(r.revenue)}</div><div class="l">revenue</div></div>
+  <div class="kpi"><div class="n">${r.orders}</div><div class="l">paid orders (+${r.passVisits} free pass visits)</div></div>
+  <div class="kpi ${cls(r.onTime,.95,.85)}"><div class="n">${pct(r.onTime)}</div><div class="l">returned on time (${r.late} late)</div></div>
+  <div class="kpi"><div class="n">${r1(r.avgTA)} d</div><div class="l">average turnaround (longest ${r.taMax} d)</div></div>
+  <div class="kpi"><div class="n">${pct(r.busy)}</div><div class="l">of Jameson's hours used</div></div>
+  <div class="kpi ${r.lost===0?"good":r.lost<10?"warn":"bad"}"><div class="n">${r.lost}</div><div class="l">customers lost (${r.walked} wait too long, ${r.feeLost} rush fee${r.priceLost?`, ${r.priceLost} prices`:""})</div></div>`;}
+
+/* ---------------- Tries table ---------------- */
+const TRIES=[];
+function addTry(kind,p,seed,s){TRIES.push({kind,set:{...p},seed,s});renderTries();}
+function renderTries(){const head=`<tr><th class="l">Run</th>${LEVERS.map(l=>`<th>${l.label.replace(/ \(.*\)/,"")}</th>`).join("")}<th>Seed</th><th>Profit</th><th>Revenue</th><th>Paid orders</th><th>On time</th><th>Avg turnaround (d)</th><th>Hours used</th><th>Customers lost</th></tr>`;
+  $("triesTable").innerHTML=head+(TRIES.length?TRIES.map((t,i)=>`<tr><td class="l">${i+1}. ${t.kind}</td>${LEVERS.map(l=>`<td>${t.set[l.id]}</td>`).join("")}<td>${t.seed}</td><td>${money(t.s.profit)}</td><td>${money(t.s.revenue)}</td><td>${r1(t.s.orders)}</td><td>${pct(t.s.onTime)}</td><td>${r1(t.s.avgTA)}</td><td>${pct(t.s.busy)}</td><td>${r1(t.s.lost)}</td></tr>`).join(""):`<tr><td class="l" colspan="${LEVERS.length+9}">No runs yet.</td></tr>`);}
+$("clearTries").onclick=()=>{TRIES.length=0;renderTries();};
+$("saveTries").onclick=()=>{const q=v=>typeof v==="number"?String(v):'"'+String(v).replace(/"/g,'""')+'"';
+  const head=["Run",...LEVERS.map(l=>l.label.replace(/ \(.*\)/,"")),"Seed","Profit ($)","Revenue ($)","Paid orders","On time (%)","Avg turnaround (days)","Hours used (%)","Customers lost"];
+  const rows=TRIES.map((t,i)=>[`${i+1}. ${t.kind}`,...LEVERS.map(l=>t.set[l.id]),t.seed,Math.round(t.s.profit),Math.round(t.s.revenue),+(+t.s.orders).toFixed(1),+(t.s.onTime*100).toFixed(1),+(+t.s.avgTA).toFixed(2),+(t.s.busy*100).toFixed(1),+(+t.s.lost).toFixed(1)]);
+  const csv="﻿"+[head,...rows].map(r=>r.map(q).join(",")).join("\r\n");
+  const msg=t=>{$("copied").textContent=t;setTimeout(()=>$("copied").textContent="",4000);};
+  if(!TRIES.length){msg("No runs to save yet.");return;}
+  try{const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="jamos-simulator-results.csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+    msg(`Saved ${TRIES.length} runs to jamos-simulator-results.csv (check your Downloads folder).`);}
+  catch(e){msg("This viewer blocked the download. Use Copy table instead.");}};
+$("copyTries").onclick=()=>{const rows=[...$("triesTable").querySelectorAll("tr")].map(tr=>[...tr.children].map(td=>td.textContent).join("\t")).join("\n");
+  const done=()=>{$("copied").textContent="Copied. Paste into Excel.";setTimeout(()=>$("copied").textContent="",2500);};
+  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(rows).then(done,()=>fallbackCopy(rows,done));else fallbackCopy(rows,done);};
+function fallbackCopy(t,done){const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");done();}catch(e){}ta.remove();}
+
+/* ---------------- Run one season (animated) ---------------- */
+let anim=null,lastRun=null;
+/* ---------------- Ski rack: gear waiting at the end of each day ---------------- */
+function busiestDay(r){let bi=0;for(let i=0;i<SEASON_DAYS;i++)if((r.dayQ[i]||[]).length>(r.dayQ[bi]||[]).length)bi=i;return bi;}
+function drawRack(r,day){const c=$("rack");const {g,w,h}=setupCanvas(c);const items=(r&&day>=0&&r.dayQ[day])||[];
+  const top=18,bot=h-22,x0=18,x1=w-18,pairW=22,gap=12,slots=Math.max(4,Math.floor((x1-x0)/(pairW+gap)));
+  // rack: two wooden rails and a base
+  g.fillStyle="#8a6a4f";g.fillRect(x0-8,top+18,x1-x0+16,8);g.fillStyle="#5b4636";g.fillRect(x0-8,bot,x1-x0+16,10);
+  g.fillStyle="#6e543f";g.fillRect(x0-8,top+10,6,bot-top);g.fillRect(x1+2,top+10,6,bot-top);
+  const show=items.length>slots?slots-1:items.length;const cols=["#2b5f8a","#cb773a","#2f6b52"];
+  for(let i=0;i<show;i++){const code=items[i],kind=code%10,late=code>=10,x=x0+6+i*(pairW+gap);const col=cols[kind];
+    for(let s2=0;s2<2;s2++){const sx=x+s2*11,sw=9,sy=top+(s2?6:0),sh=bot-sy;
+      g.fillStyle=col;g.beginPath();g.moveTo(sx,bot);g.lineTo(sx,sy+sw);g.quadraticCurveTo(sx+sw/2,sy-4,sx+sw,sy+sw);g.lineTo(sx+sw,bot);g.closePath();g.fill();
+      g.fillStyle="rgba(255,255,255,.35)";g.fillRect(sx+2,sy+sw+4,2,sh-sw-10);
+      g.fillStyle="#13202a";g.fillRect(sx-1,sy+sh*.52,sw+2,6);}
+    if(late){g.strokeStyle="#a3432a";g.lineWidth=2.5;g.strokeRect(x-4,top-4,pairW+8,bot-top+6);}}
+  if(items.length>show){g.fillStyle="#13202a";g.font="600 15px Outfit,-apple-system,Segoe UI,Arial";g.textAlign="left";g.textBaseline="middle";g.fillText(`+${items.length-show} more`,x0+6+show*(pairW+gap),(top+bot)/2);}
+  if(!items.length){g.fillStyle="#5b6670";g.font="14px Outfit,-apple-system,Segoe UI,Arial";g.textAlign="center";g.textBaseline="middle";g.fillText(r&&day>=0?"Rack is empty: everything is tuned.":"Empty rack",w/2,(top+bot)/2);}}
+function rackNote(r,p,day,done){const n=(r.dayQ[day]||[]).length,hrs=(r.dayQMin[day]||0)/60,perDay=p.hours/6,late=(r.dayQ[day]||[]).filter(c=>c>=10).length;
+  const dt=DAYS[day].date,dd=`${MONTHS[(dt.getUTCMonth()+2)%12]} ${dt.getUTCDate()}`;
+  return (done?`<b>Busiest day: ${dd}</b>, with `:`<b>${dd}:</b> `)+`${n} piece${n===1?"":"s"} of gear waiting, about ${r1(hrs)} hours of work. Jameson can tune about ${r1(perDay)} hours a day`+(late?`, and <b style="color:#a3432a">${late} ${late===1?"is":"are"} already past the promise</b>.`:".");}
+function finishRun(){if(!lastRun)return;cancelAnimationFrame(anim);anim=null;const {r,p}=lastRun;drawCalendar(r,SEASON_DAYS);$("kpis").innerHTML=kpiHTML(r,p,false);countUp($("kpis"));{const bd=busiestDay(r);drawRack(r,bd);$("rackNote").innerHTML=rackNote(r,p,bd,true);}if(window.snowStorm)snowStorm(0);
+  drawWeekly(r);drawTurn(r,p);drawMoney(r);$("finish").disabled=true;$("runOne").disabled=false;
+  const extra=r.lastDay>SEASON_DAYS?` The backlog took ${r.lastDay-SEASON_DAYS} more days to clear after April 30.`:"";
+  $("status").innerHTML=`Season done (seed ${lastRun.seed}). ${settingsText(p)}.${extra}`;}
+$("runOne").onclick=()=>{const p={...P},seed=+$("seed").value||1;const r=simulate(p,A,seed,true);lastRun={r,p,seed};
+  addTry("1 season",p,seed,{profit:r.profit,revenue:r.revenue,orders:r.orders,onTime:r.onTime,avgTA:r.avgTA,busy:r.busy,lost:r.lost});
+  $("runOne").disabled=true;$("finish").disabled=false;$("kpis").innerHTML="";const t0=performance.now(),dur=7000;let lastK=-1;
+  const step=()=>{const k=Math.min(SEASON_DAYS,Math.floor((performance.now()-t0)/dur*SEASON_DAYS));
+    if(k!==lastK){lastK=k;drawCalendar(r,k);if(k<SEASON_DAYS){drawRack(r,k);$("rackNote").innerHTML=rackNote(r,p,k,false);}
+      drawWeekly({weekWork:r.weekWork.map((v,i)=>i*7<=k?v:0),weekCap:r.weekCap});
+      drawTurn({dots:r.dots.filter(d=>d[0]+d[1]<=k)},p);
+      let drops=0;for(let i=0;i<=Math.min(k,SEASON_DAYS-1);i++)drops+=r.dayDrops[i];
+      let storms=0;for(let i=Math.max(0,k-4);i<=Math.min(k,SEASON_DAYS-1);i++)if(r.storm[i])storms++;
+      if(window.snowStorm)snowStorm(Math.min(1,storms/2));
+      const dt=DAYS[Math.min(k,SEASON_DAYS-1)].date,stormNow=k<SEASON_DAYS&&r.storm[k];
+      $("status").innerHTML=`Day ${k} of ${SEASON_DAYS} · ${MONTHS[(dt.getUTCMonth()+2)%12]} ${dt.getUTCDate()} · ${drops} drop-offs so far`+(stormNow?`<span class="stormtag">❄ Storm: demand doubles for 2 days</span>`:"");}
+    if(k>=SEASON_DAYS)finishRun();else anim=requestAnimationFrame(step);};anim=requestAnimationFrame(step);};
+$("finish").onclick=finishRun;
+$("newSeed").onclick=()=>{$("seed").value=Math.floor(Math.random()*99999)+1;};
+
+/* ---------------- Run many ---------------- */
+function manyTableHTML(s){return `<tr><th class="l">Result</th><th>Bad year (worst 10%)</th><th>Typical (average)</th><th>Good year (best 10%)</th></tr>
+  <tr><td>Profit</td><td>${money(s.profit10)}</td><td><b>${money(s.profit)}</b></td><td>${money(s.profit90)}</td></tr>
+  <tr><td>On-time returns</td><td>${pct(s.onTime10)}</td><td><b>${pct(s.onTime)}</b></td><td>–</td></tr>
+  <tr><td>Revenue</td><td>–</td><td>${money(s.revenue)}</td><td>–</td></tr>
+  <tr><td>Paid orders</td><td>–</td><td>${r1(s.orders)}</td><td>–</td></tr>
+  <tr><td>Average turnaround</td><td>–</td><td>${r1(s.avgTA)} days</td><td>–</td></tr>
+  <tr><td>Share of Jameson's hours used</td><td>–</td><td>${pct(s.busy)}</td><td>–</td></tr>
+  <tr><td>Customers lost (wait too long, rush fee or prices)</td><td>–</td><td>${r1(s.lost)}</td><td>–</td></tr>`;}
+let lastMany=null,manyRuns=0,lastManyRes=null,pinA=null;
+function renderCompare(){const T=$("compareTable");
+  if(!pinA){T.innerHTML=`<tr><td class="l note">${lastManyRes?"Press <b>Pin the last run as A</b> to save this run.":"Run 300 seasons first, then pin it as A."}</td></tr>`;return;}
+  const B=lastManyRes&&lastManyRes.n!==pinA.n?lastManyRes:null;
+  let html=`<tr><th class="l">Setting</th><th>A (run ${pinA.n})</th><th>B ${B?`(run ${B.n})`:""}</th><th class="l"></th></tr>`;
+  LEVERS.forEach(l=>{const a=pinA.p[l.id],b=B?B.p[l.id]:null,ch=B&&a!==b;html+=`<tr class="${ch?"changed":""}"><td class="l">${l.label}</td><td>${l.fmt(a)}</td><td>${B?l.fmt(b):"–"}</td><td class="l">${ch?"<b>changed</b>":""}</td></tr>`;});
+  const rows=[["Average profit","profit",money,1],["Bad-year profit","profit10",money,1],["Revenue","revenue",money,1],["Paid orders","orders",r1,1],["On-time returns","onTime",pct,1],["Average turnaround (days)","avgTA",r1,-1],["Share of hours used","busy",pct,0],["Customers lost","lost",r1,-1]];
+  html+=`<tr><th class="l">Result (300-season average)</th><th>A</th><th>B</th><th class="l">B minus A</th></tr>`;
+  rows.forEach(([lab,k,f,dir])=>{const a=pinA.s[k],b=B?B.s[k]:null;let diff="–",cls="cmp-same";
+    if(B){const d=b-a;const big=Math.abs(d)>(k==="onTime"||k==="busy"?.0005:.05);cls=!big||dir===0?"cmp-same":(d>0)===(dir>0)?"cmp-up":"cmp-down";
+      diff=!big?"same":(d>0?"+":d<0?"−":"")+(k==="onTime"||k==="busy"?(Math.abs(d)*100).toFixed(1)+" pts":f(Math.abs(d)).replace("−",""));}
+    html+=`<tr><td class="l">${lab}</td><td>${f(a)}</td><td>${B?f(b):"–"}</td><td class="l ${cls}">${diff}</td></tr>`;});
+  if(!B)html+=`<tr><td class="l note" colspan="4">A is pinned. Now change a slider and press <b>Run 300 seasons</b> again to fill in B.</td></tr>`;
+  T.innerHTML=html;}
+$("runMany").onclick=()=>{const btn=$("runMany");btn.disabled=true;$("manyInfo").textContent="Running 300 seasons…";
+  setTimeout(()=>{try{const p={...P},seed=+$("seedMany").value||1;const rs=many(p,A,300,seed);const s=summarize(rs);lastMany=rs;manyRuns++;lastManyRes={p,s,seed,n:manyRuns};renderCompare();
+    $("manyTable").innerHTML=manyTableHTML(s);drawHist(rs);addTry("300 seasons (avg)",p,seed,s);
+    $("manyInfo").innerHTML=`Run ${manyRuns} done at ${new Date().toLocaleTimeString()} with seed ${seed}. Settings: ${settingsText(p)}. The same seed and settings always give the same answer. Press <b>New</b> for a fresh set of 300 seasons.`;}
+  finally{btn.disabled=false;}},30);};
+$("pinA").onclick=()=>{if(!lastManyRes){renderCompare();return;}pinA={...lastManyRes};renderCompare();};
+$("clearPin").onclick=()=>{pinA=null;renderCompare();};
+$("newSeedMany").onclick=()=>{$("seedMany").value=Math.floor(Math.random()*99999)+1;};
+
+/* ---------------- Sweet spot ---------------- */
+const SWEEPS={
+ mkt:{xs:()=>{const a=[];for(let m=0;m<=100;m+=10)a.push(m);return a;},lab:m=>"$"+m,find:"max",
+   out:(b,base,tgt)=>`<b>Best marketing spend: $${b.m} a month.</b> It gives the highest average profit (${money(b.s.profit)}) while keeping ${pct(b.s.onTime)} of gear on time, using ${pct(b.s.busy)} of Jameson's hours. Within the $100 cap, demand never gets near his hours, so the budget limits marketing, not capacity.`},
+ hours:{xs:()=>{const a=[];for(let h=5;h<=40;h+=2.5)a.push(h);return a;},lab:h=>h+"h",find:"min",
+   out:(b,base,tgt)=>`<b>Jameson needs about ${b.m} hours a week</b> to keep at least ${Math.round(tgt*100)}% of gear on time with these settings. Average profit ${money(b.s.profit)}, ${pct(b.s.onTime)} on time, ${pct(b.s.busy)} of those hours used, ${r1(b.s.lost)} customers lost. Any hours above that are spare.`}
+};
+let lastSweet=null;
+function drawSweet(d){const {pts,xs,S,tgt,best}=d;
+  const {g,w,h}=setupCanvas($("chSweet"));const x0=56,x1=w-48,y0=10,y1=h-30;const pmin=Math.min(0,...pts.map(q=>q.s.profit)),pmax=niceMax(Math.max(...pts.map(q=>q.s.profit))*1.05);
+  const xmin=xs[0],xmax=xs[xs.length-1];
+  axes(g,x0,y0,x1,y1,pmin,pmax,v=>money(v));const X=m=>x0+(x1-x0)*(m-xmin)/(xmax-xmin),Yp=v=>y1-(y1-y0)*(v-pmin)/(pmax-pmin),Yo=v=>y1-(y1-y0)*(v-.5)/.5;
+  g.fillStyle="#5b6670";g.textAlign="left";g.textBaseline="middle";for(let i=0;i<=5;i++)g.fillText((50+i*10)+"%",x1+6,y1-(y1-y0)*i/5);
+  g.textAlign="center";g.textBaseline="top";xs.forEach((m,i)=>{if(i%2===0)g.fillText(S.lab(m),X(m),y1+6);});
+  g.setLineDash([6,4]);g.strokeStyle="#a3432a";g.lineWidth=1.2;g.beginPath();g.moveTo(x0,Yo(tgt));g.lineTo(x1,Yo(tgt));g.stroke();g.setLineDash([]);
+  const line=(f,col)=>{g.strokeStyle=col;g.lineWidth=3;g.beginPath();pts.forEach((q,i)=>{const x=X(q.m),y=f(q);i?g.lineTo(x,y):g.moveTo(x,y);});g.stroke();pts.forEach(q=>{g.fillStyle=col;g.beginPath();g.arc(X(q.m),f(q),3.5,0,7);g.fill();});};
+  line(q=>Yp(q.s.profit),"#2f6b52");line(q=>Yo(Math.max(.5,q.s.onTime)),"#a3432a");
+  if(best){const bx=X(best.m),by=Yp(best.s.profit);
+    if(d.pulse!=null){for(let k=0;k<2;k++){const ph=((d.pulse+k*.5)%1);g.strokeStyle=`rgba(242,193,78,${(1-ph)*.9})`;g.lineWidth=3;g.beginPath();g.arc(bx,by,10+ph*30,0,7);g.stroke();}}
+    const gl=g.createRadialGradient(bx,by,0,bx,by,22);gl.addColorStop(0,"rgba(242,193,78,.75)");gl.addColorStop(1,"rgba(242,193,78,0)");g.fillStyle=gl;g.beginPath();g.arc(bx,by,22,0,7);g.fill();
+    g.fillStyle="#f2c14e";g.beginPath();g.arc(bx,by,7,0,7);g.fill();g.strokeStyle="#b8860b";g.lineWidth=2;g.stroke();
+    g.fillStyle="#13202a";g.font="600 12px Outfit,-apple-system,Segoe UI,Arial";g.textAlign=bx>w-110?"right":bx<110?"left":"center";g.textBaseline="bottom";g.fillText("Sweet spot",bx+(bx>w-110?-16:bx<110?16:0),by-(bx>w-110||bx<110?4:14));}}
+function pulseSweet(){if(REDUCE||!lastSweet||!lastSweet.best)return;const t0=performance.now(),D=2600;
+  const f=now=>{const t=(now-t0)/D;if(t>=1||curPage!=="sweet"){lastSweet.pulse=null;drawSweet(lastSweet);return;}lastSweet.pulse=(t*D/900)%1;drawSweet(lastSweet);requestAnimationFrame(f);};requestAnimationFrame(f);}
+$("runSweet").onclick=()=>{const which=$("sweepWhat").value,S=SWEEPS[which];const base={...P},seed=+$("seed").value||1,tgt=(+$("target").value||95)/100;const xs=S.xs();
+  const pts=xs.map(m=>({m,s:summarize(many({...base,[which]:m},A,120,seed))}));
+  const ok=pts.filter(q=>q.s.onTime>=tgt);const best=!ok.length?null:S.find==="max"?ok.reduce((a,b)=>b.s.profit>a.s.profit?b:a):ok[0];
+  lastSweet={pts,xs,S,tgt,best};drawSweet(lastSweet);
+  $("sweetOut").innerHTML=(best?S.out(best,base,tgt):"Nothing in this range met the on-time target with these settings.")+` Other settings: ${settingsText(base)}. Each point is the average of 120 seasons.`;
+  const so=$("sweetOut");so.classList.remove("found");void so.offsetWidth;if(best){so.classList.add("found");pulseSweet();}
+  if(best)addTry(which==="mkt"?"Sweet spot: $"+best.m+"/mo":"Fewest hours: "+best.m,{...base,[which]:best.m},seed,best.s);};
+
+/* ---------------- Our recommendation ---------------- */
+const REC_DEFAULT={mkt:100,fee:10,hours:10,ptune:35};
+let recSet=null,lastRec=null; // recSet=null means our recommendation; otherwise a copy of the sliders
+const defaults=()=>{const o={};LEVERS.forEach(l=>o[l.id]=l.def);return o;};
+const recParams=()=>recSet?{...recSet}:{...defaults(),...REC_DEFAULT};
+function renderRecSettings(){const rp=recParams(),d=defaults();const ch=LEVERS.filter(l=>rp[l.id]!==d[l.id]);
+  $("recTitle").textContent=recSet?"Your slider settings as the plan":`Spend the full $100 a month on marketing, add a $${REC_DEFAULT.fee} weekend rush fee, raise the tune to $${REC_DEFAULT.ptune}, and set aside ${REC_DEFAULT.hours} hours a week to tune, with no repeat discount`;
+  $("recWhy").hidden=!!recSet;
+  $("recWhy").innerHTML=`<b>Where these numbers come from.</b> Marketing and the rush fee are the values that win on the What-if tests page when the other levers stay at our plan. <b>${REC_DEFAULT.hours} hours a week is the sweet spot:</b> on the Sweet spot page, sweeping hours with this plan shows it's the fewest hours that keep at least 95% of gear on time, so Jameson keeps the rest of his ${d.hours} hours for school. <b>Snowstorms aren't a choice,</b> so they aren't in the table. The plan is built for a typical winter (${LEVERS.find(l=>l.id==="snow").fmt(d.snow)}), and the next table tests a dry winter and a big snow year. <b>The $${REC_DEFAULT.ptune} tune</b> is the one price change that wins on the Pricing page. The app would keep raising every price if we let it, but only because our price-sensitivity number is a guess, so we take one $5 step and test how wrong the guess can be.`;
+  $("recSettings").innerHTML=`<tr><th>Setting</th><th>Today</th><th>Recommended</th></tr>`+LEVERS.filter(l=>l.id!=="snow"||rp.snow!==d.snow).map(l=>`<tr class="${rp[l.id]!==d[l.id]?"changed":""}"><td>${l.label}</td><td>${l.fmt(d[l.id])}</td><td>${rp[l.id]!==d[l.id]?"<b>"+l.fmt(rp[l.id])+"</b>":"no change"}</td></tr>`).join("")+
+    PRICES.map(x=>{const t=PRICE[x.k],r=rp[x.id]??t;return `<tr class="${r!==t?"changed":""}"><td>Price: ${x.label}</td><td>$${t}</td><td>${r!==t?"<b>$"+r+"</b>":"no change"}</td></tr>`;}).join("")+
+    (ch.length||PRICES.some(x=>rp[x.id]!==undefined&&rp[x.id]!==PRICE[x.k])?"":`<tr><td colspan="3" class="note">These are the same as today's settings, so there is nothing to compare. Move a slider on pages 1 to 3 first.</td></tr>`);
+  $("recReset").hidden=!recSet;}
+$("recFromSliders").onclick=()=>{recSet={...P};lastRec=null;$("recKpis").innerHTML="";$("recVerdict").innerHTML="";$("recMore").hidden=true;$("recInfo").innerHTML="Now using the sliders from pages 1 to 3. Press <b>Run the recommendation</b>.";renderRecSettings();};
+$("recReset").onclick=()=>{recSet=null;lastRec=null;$("recKpis").innerHTML="";$("recVerdict").innerHTML="";$("recMore").hidden=true;$("recInfo").innerHTML="Press <b>Run the recommendation</b>. It takes a second or two.";renderRecSettings();};
+const REC_SCEN=[{name:"Typical winter",short:"Typical",set:{}},{name:"Dry winter (half the storms)",short:"Dry winter",set:{snow:5}},{name:"Big snow year (twice the storms)",short:"Big snow year",set:{snow:20}},
+  {name:"Busy semester (only 8 hours a week)",short:"Busy semester",set:{hours:8}},{name:"Stress test: big snow year and only 8 hours a week",short:"Stress test",set:{snow:20,hours:8}}];
+function drawRec(d){const {g,w,h}=setupCanvas($("chRec"));const x0=60,x1=w-10,y0=14,y1=h-30;const vals=d.rows.flatMap(r=>[r.t.profit,r.r.profit]);const mn=Math.min(0,...vals),mx=niceMax(Math.max(...vals,1)*1.1);
+  axes(g,x0,y0,x1,y1,mn,mx,v=>money(v));const gw=(x1-x0)/d.rows.length,Y=v=>y1-(y1-y0)*(v-mn)/(mx-mn);
+  d.rows.forEach((r,i)=>{const bx=x0+i*gw,bw=gw*.3;
+    g.fillStyle="#8297ac";g.fillRect(bx+gw*.18,Y(Math.max(0,r.t.profit)),bw,Math.abs(Y(r.t.profit)-Y(0)));
+    g.fillStyle=r.r.onTime>=.95?"#2f6b52":"#a3432a";g.fillRect(bx+gw*.18+bw+4,Y(Math.max(0,r.r.profit)),bw,Math.abs(Y(r.r.profit)-Y(0)));
+    g.fillStyle="#13202a";g.textAlign="center";g.textBaseline="top";g.fillText(r.sc.short,bx+gw/2,y1+8);});}
+$("runRec").onclick=()=>{const btn=$("runRec");btn.disabled=true;$("recInfo").textContent="Running 300 seasons for each case…";
+  setTimeout(()=>{try{const seed=21,N=300,d=defaults(),rp=recParams();
+    const rows=REC_SCEN.map(sc=>({sc,t:summarize(many({...d,...sc.set},A,N,seed)),r:summarize(many({...rp,...sc.set},A,N,seed))}));
+    const T=rows[0].t,R=rows[0].r,dp=R.profit-T.profit;
+    lastRec={rows};addTry("Today (recommendation page)",d,seed,T);addTry(recSet?"Slider plan":"Recommendation"+(PRICES.some(x=>rp[x.id]!==undefined&&rp[x.id]!==PRICE[x.k])?" ("+priceText(rp)+")":""),rp,seed,R);
+    const delta=(a,b,f)=>`today ${f(a)}`;
+    $("recKpis").innerHTML=`<div class="kpi ${dp>=0?"good":"bad"}"><div class="n">${money(R.profit)}</div><div class="l">average profit a season (${delta(T.profit,R.profit,money)})</div></div>
+      <div class="kpi"><div class="n">${r1(R.orders)}</div><div class="l">paid orders (today ${r1(T.orders)})</div></div>
+      <div class="kpi ${R.onTime>=.95?"good":R.onTime>=.85?"warn":"bad"}"><div class="n">${pct(R.onTime)}</div><div class="l">returned on time (today ${pct(T.onTime)})</div></div>
+      <div class="kpi"><div class="n">${pct(R.busy)}</div><div class="l">of Jameson's hours used (today ${pct(T.busy)})</div></div>
+      <div class="kpi ${R.profit10>=T.profit10?"good":"warn"}"><div class="n">${money(R.profit10)}</div><div class="l">profit in a bad year, worst 10% (today ${money(T.profit10)})</div></div>`;
+    countUp($("recKpis"));
+    $("recVerdict").innerHTML=`<b>${dp>=0?"The plan earns more":"The plan earns less"} than today: ${money(Math.abs(dp))} ${dp>=0?"more":"less"} profit in an average season</b> (${money(T.profit)} to ${money(R.profit)}). Paid orders go from ${r1(T.orders)} to ${r1(R.orders)}, and ${pct(R.onTime)} of gear still comes back on time. In a bad year (the worst 10%), profit is ${money(R.profit10)}, compared with ${money(T.profit10)} today.`;
+    $("recTable").innerHTML=`<tr><th class="l">If this happens</th><th>Profit today</th><th>Profit with the plan</th><th>Difference</th><th>Plan: bad-year profit</th><th>Plan: on time</th><th>Plan: hours used</th><th>Plan: customers lost</th></tr>`+
+      rows.map(x=>{const df=x.r.profit-x.t.profit;return `<tr><td class="l">${x.sc.name}</td><td>${money(x.t.profit)}</td><td><b>${money(x.r.profit)}</b></td><td class="${df>=0?"cmp-up":"cmp-down"}">${df>=0?"+":"−"}${money(Math.abs(df))}</td><td>${money(x.r.profit10)}</td><td class="${x.r.onTime>=.95?"":"no"}">${pct(x.r.onTime)}</td><td>${pct(x.r.busy)}</td><td>${r1(x.r.lost)}</td></tr>`;}).join("")+
+      `<tr><td class="l note" colspan="8">Each number is the average of ${N} seasons with seed ${seed}. Each row changes only what it names, for both today's settings and the plan.</td></tr>`;
+    // trade-off, worked out from the runs
+    const li=[];const hT=T.busy*d.hours,hR=R.busy*rp.hours;
+    if(rp.mkt>0)li.push(`<b>Money up front.</b> Jameson pays ${money(rp.mkt*6)} over the season (${money(rp.mkt)} a month for 6 months) before he knows how many customers it brings in.`);
+    if(Math.abs(hR-hT)>=.05)li.push(`<b>${hR>hT?"More":"Less"} of his time.</b> He tunes about ${r1(hR)} hours in an average week, ${hR>hT?"up":"down"} from ${r1(hT)}.`);
+    if(rp.hours<d.hours){const H=summarize(many({...rp,hours:d.hours},A,N,seed));const dh=H.profit-R.profit;
+      li.push(`<b>Hours back for school.</b> He sets aside ${rp.hours} hours a week instead of ${d.hours} and still gets ${pct(R.onTime)} of gear back on time. ${dh>=40?`It isn't free: keeping all ${d.hours} hours would earn about ${money(dh)} more a season, because fewer customers would walk away on busy weekends.`:"Keeping all "+d.hours+" hours would barely change profit."}`);}
+    if(R.walked-T.walked>=.05)li.push(`<b>More customers turned away on busy days.</b> About ${r1(R.walked)} a season leave because the wait is too long, up from ${r1(T.walked)}.`);
+    let NF=null;if(rp.fee>0){NF=summarize(many({...rp,fee:0},A,N,seed));const df=R.profit-NF.profit;
+      li.push(`<b>Fewer orders, more money per order.</b> The ${money(rp.fee)} weekend fee ${df>=0?"adds":"costs"} ${money(Math.abs(df))} of profit a season compared with the same plan without it${Math.abs(df)<40?", which is too close to call":""}. ${df>=0?"In return,":"On top of that,"} about ${r1(R.feeLost)} weekend customers a season go to another shop, and paid orders ${R.orders<=NF.orders?"drop":"rise"} from ${r1(NF.orders)} to ${r1(R.orders)}. That pulls against growing demand, so the fee is the first thing to drop if customers push back.`);}
+    const priceCh=PRICES.filter(x=>rp[x.id]!==undefined&&rp[x.id]!==PRICE[x.k]);
+    if(priceCh.length){const tp={...rp};priceCh.forEach(x=>delete tp[x.id]);const TP=summarize(many(tp,A,N,seed));const dp2=R.profit-TP.profit;
+      const S2=summarize(many(rp,{...A,priceResp:A.priceResp*2},N,seed)),T2=summarize(many(tp,{...A,priceResp:A.priceResp*2},N,seed));
+      const S3=summarize(many(rp,{...A,priceResp:A.priceResp*3},N,seed)),T3=summarize(many(tp,{...A,priceResp:A.priceResp*3},N,seed));
+      li.push(`<b>Higher prices, a few fewer orders.</b> ${priceCh.map(x=>x.label.toLowerCase()+" at $"+rp[x.id]).join(", ")} ${dp2>=0?"adds":"costs"} about ${money(Math.abs(dp2))} a season compared with the same plan at today's prices, and paid orders go from ${r1(TP.orders)} to ${r1(R.orders)}. This rests on a guess, because prices have never changed: if customers mind price twice as much as we assume, the difference is ${sgn(S2.profit-T2.profit)}, and at three times it is ${sgn(S3.profit-T3.profit)}.`);}
+    if(rp.promise<7&&rp.hours<d.hours){const Q=summarize(many({...rp,promise:rp.promise+1},A,N,seed));const dq=Q.profit-R.profit;
+      if(dq>=40)li.push(`<b>The ${rp.promise}-day promise is now the tight spot.</b> With ${rp.hours} hours, about ${r1(R.walked)} customers a season leave on busy weekends because the wait would break the promise. A ${rp.promise+1}-day promise would keep most of them and add about ${money(dq)} a season in the app. But the app can't count customers who would pick a shop with a faster promise${rp.promise===d.promise?`, so we keep Jameson's ${d.promise} days`:""}.`);}
+    if(T.onTime-R.onTime>=.0005)li.push(`<b>Slightly more late gear.</b> On-time returns go from ${pct(T.onTime)} to ${pct(R.onTime)}.`);
+    const worst=rows.reduce((a,b)=>b.r.onTime<a.r.onTime?b:a);
+    if(worst.r.onTime<.95)li.push(`<b>It needs his hours.</b> In "${worst.sc.name}", only ${pct(worst.r.onTime)} of gear comes back on time. If his schedule gets that tight, he should pause the marketing or loosen the promise.`);
+    if(rp.disc===0&&LEVERS.some(l=>rp[l.id]!==d[l.id])){const D=summarize(many({...rp,disc:20},A,N,seed));const dd=D.profit-R.profit;
+      li.push(`<b>No repeat discount.</b> Adding 20% off to this plan would bring ${r1(Math.abs(D.orders-R.orders))} ${D.orders>=R.orders?"more":"fewer"} orders a season, but profit would ${dd>=0?"rise":"fall"} by ${money(Math.abs(dd))}. ${dd<0?"Most repeat customers come back without it.":""}`);}
+    if(rp.mkt>0&&rp.fee>0)li.push(`<b>It rests on ${priceCh.length?"three":"two"} estimates:</b> what a new customer costs, how many weekend customers leave over the fee${priceCh.length?", and how much customers mind a higher price (above)":""}. See the tables below.`);
+    else if(rp.mkt>0)li.push(`<b>It rests on one estimate:</b> what a new customer costs. See the table below.`);
+    else if(rp.fee>0)li.push(`<b>It rests on one estimate:</b> how many weekend customers leave over the fee. See the table below.`);
+    if(!li.length)li.push("These settings are the same as today's, so there is no trade-off to show.");
+    $("recTrade").innerHTML=li.map(x=>`<li>${x}</li>`).join("");
+    // cost per new customer check
+    if(rp.mkt>0){const labs=["Our low estimate","Our typical estimate","Our high estimate","1.5 times our high estimate","2 times our high estimate"],cs=[A.cacLo,A.cacMid,A.cacHi,A.cacHi*1.5,A.cacHi*2];
+      $("recCac").innerHTML=`<tr><th class="l">Each new customer costs</th><th>New customers a season</th><th>Profit with the plan</th><th>Compared with today</th><th class="l">Verdict</th></tr>`+
+        cs.map((c,i)=>{const S=summarize(many(rp,{...A,cacLo:c,cacMid:c,cacHi:c},N,seed));const df=S.profit-T.profit;
+          return `<tr><td class="l">${money(c)} (${labs[i]})</td><td>${r1(rp.mkt*6/c)}</td><td>${money(S.profit)}</td><td class="${df>=0?"cmp-up":"cmp-down"}">${df>=0?"+":"−"}${money(Math.abs(df))}</td><td class="l ${df>=0?"ok":"no"}">${df>=0?"Still beats today":"Worse than today"}</td></tr>`;}).join("");
+      $("recCacWrap").hidden=false;}else $("recCacWrap").hidden=true;
+    // rush fee check: what if more weekend customers leave than we think
+    if(rp.fee>0&&NF){const labs=["Nobody leaves over the fee","Our estimate","2 times our estimate","3 times our estimate"],fs=[0,A.feeLost,A.feeLost*2,A.feeLost*3];
+      $("recFee").innerHTML=`<tr><th class="l">Weekend customers who go elsewhere, per $1 of fee</th><th>Customers lost to the fee</th><th>Profit with the fee</th><th>Profit without the fee</th><th>Difference</th><th class="l">Verdict</th></tr>`+
+        fs.map((f,i)=>{const S=i===1?R:summarize(many(rp,{...A,feeLost:f},N,seed));const df=S.profit-NF.profit;
+          return `<tr><td class="l">${f}% (${labs[i]})</td><td>${r1(S.feeLost)}</td><td>${money(S.profit)}</td><td>${money(NF.profit)}</td><td class="${df>=0?"cmp-up":"cmp-down"}">${df>=0?"+":"−"}${money(Math.abs(df))}</td><td class="l ${Math.abs(df)<40?"":df>=0?"ok":"no"}">${Math.abs(df)<40?"Too close to call":df>=0?"The fee pays off":"Better without the fee"}</td></tr>`;}).join("")+
+        `<tr><td class="l note" colspan="6">"Without the fee" is the same plan with the rush fee set to $0. A difference smaller than about $40 is too close to call with ${N} seasons.</td></tr>`;
+      $("recFeeWrap").hidden=false;}else $("recFeeWrap").hidden=true;
+    $("recMore").hidden=false;drawRec(lastRec);
+    $("recInfo").textContent=`Done at ${new Date().toLocaleTimeString()}. ${rows.length} cases, ${N} seasons each, for both today's settings and the plan.`;}
+  finally{btn.disabled=false;}},30);};
+
+/* ---------------- Check the app ---------------- */
+$("runCheck").onclick=()=>{const p={};LEVERS.forEach(l=>p[l.id]=l.def);const rs=many(p,{...A,equip:LEDGER.equipment},500,1);const s=summarize(rs);
+  const row=(lab,model,real,fmt,tol)=>{const diff=(model-real)/real;return `<tr><td>${lab}</td><td>${fmt(model)}</td><td>${fmt(real)}</td><td>${(diff>=0?"+":"")+(diff*100).toFixed(1)}%</td><td class="${Math.abs(diff)<=tol?"ok":"no"}">${Math.abs(diff)<=tol?"Match":"Off"}</td></tr>`;};
+  $("checkTable").innerHTML=`<tr><th class="l">Result</th><th>App (500-season average)</th><th>Real 2025–26 ledger</th><th>Difference</th><th>Within 5%?</th></tr>`+
+   row("Paid orders",s.orders,LEDGER.orders,v=>r1(v),.05)+row("Revenue",s.revenue,LEDGER.revenue,money,.05)+row("Expenses",s.supplies+LEDGER.equipment,LEDGER.expenses,money,.05)+row("Net income",s.profit,LEDGER.net,money,.05)+
+   `<tr><td class="l" colspan="5" class="note">Default settings: ${settingsText(p)}. The defaults almost never break the promise (${pct(s.onTime)} on time), which matches what happened in 2025–26: with about 53 orders a season, Jameson used only ${pct(s.busy)} of a 25-hour week. To rebuild 2025–26, this check uses the $530 of equipment actually bought that season. Every other page uses $375, the average of 2025–26 and this season.</td></tr>`;
+  addTry("Check: defaults × 500",p,1,s);};
+const EXTREMES=[
+ {name:"Almost no time: 5 hours a week",set:{hours:5},expect:"Late returns and lost customers jump, because the same customers now share a fifth of the hours."},
+ {name:"Most marketing allowed: $100 a month",set:{mkt:100},expect:"More orders, revenue and profit than today. The extra work still fits in 25 hours a week, so on-time returns stay high."},
+ {name:"Lots of time: 40 hours a week",set:{hours:40},expect:"Same customers and profit as today. Nothing comes back late, and the share of hours used falls."},
+ {name:"Very cheap pass: $50",set:{pass:50},expect:"Many more passes sell. Each one brings free visits, so the work goes up while revenue per customer drops."},
+];
+function extremeRows(results){return `<tr><th class="l">Test</th><th class="l">What should happen</th><th>Profit</th><th>Paid orders</th><th>On time</th><th>Hours used</th><th>Customers lost</th></tr>`+
+  EXTREMES.map((e,i)=>{const s=results&&results[i];return `<tr><td class="l">${e.name}</td><td class="l">${e.expect}</td>${s?`<td>${money(s.profit)}</td><td>${r1(s.orders)}</td><td>${pct(s.onTime)}</td><td>${pct(s.busy)}</td><td>${r1(s.lost)}</td>`:"<td>–</td><td>–</td><td>–</td><td>–</td><td>–</td>"}</tr>`;}).join("");}
+$("extremeTable").innerHTML=extremeRows(null);
+$("runExtremes").onclick=()=>{const base={};LEVERS.forEach(l=>base[l.id]=l.def);const def=summarize(many(base,A,300,11));
+  const res=EXTREMES.map(e=>{const p={...base,...e.set};const s=summarize(many(p,A,300,11));addTry("Extreme: "+e.name,p,11,s);return s;});
+  $("extremeTable").innerHTML=extremeRows(res)+`<tr><td class="l">For comparison: today's values</td><td class="l">–</td><td>${money(def.profit)}</td><td>${r1(def.orders)}</td><td>${pct(def.onTime)}</td><td>${pct(def.busy)}</td><td>${r1(def.lost)}</td></tr>`;};
+
+/* ---------------- What-if tester ---------------- */
+$("tLever").innerHTML=LEVERS.map(l=>`<option value="${l.id}">${l.label}</option>`).join("");
+function renderTestValues(){const l=LEVERS.find(x=>x.id===$("tLever").value);
+  $("tValues").innerHTML=`<tr><th class="l">Value</th><th class="l">Business reason</th></tr>`+l.tests.map((v,i)=>`<tr><td><input type="number" id="tv${i}" value="${v}" min="${l.min}" max="${l.max}" step="${l.step}"></td><td>${l.reasons[i]}${v===l.def?" <span class='pill'>default</span>":""}</td></tr>`).join("");}
+$("tLever").onchange=renderTestValues;
+const testBase=()=>$("tBase").value==="plan"?{...defaults(),...REC_DEFAULT}:defaults();
+function runTest(id){const l=LEVERS.find(x=>x.id===id);const base=testBase(),plan=$("tBase").value==="plan";
+  const vals=id===$("tLever").value?[0,1,2].map(i=>+$("tv"+i).value):l.tests;
+  return vals.map(v=>{const p={...base,[id]:v};const s=summarize(many(p,A,300,7));addTry("What-if: "+l.label.replace(/ \(.*\)/,"")+(plan?" (others at our plan)":""),p,7,s);return{v,s};});}
+function pickBest(l,rows,bv){if(l.noBest)return null;const ok=rows.filter(x=>x.s.onTime>=.95);
+  if(l.best==="fewest")return ok.length?ok.reduce((a,b)=>b.v<a.v?b:a):rows.reduce((a,b)=>b.s.onTime>a.s.onTime?b:a);
+  const pool=ok.length?ok:rows;let best=pool.reduce((a,b)=>b.s.profit>a.s.profit?b:a);const br=pool.find(x=>x.v===bv);
+  if(br&&best!==br&&best.s.profit-br.s.profit<40)best=br; // a gap under $40 is luck, so keep the starting value
+  return best;}
+function renderTestResults(blocks){const plan=$("tBase").value==="plan",base=testBase(),match=[];let html=`<tr><th class="l">Lever</th><th>Value</th><th>Avg profit</th><th>Bad-year profit</th><th>Paid orders</th><th>On time</th><th>Avg turnaround</th><th>Hours used</th><th>Customers lost</th></tr>`;
+  blocks.forEach(({l,rows})=>{const bv=base[l.id],best=pickBest(l,rows,bv);
+    if(plan){if(!best)match.push(`<b>${l.label}:</b> not a choice, so there's no best value. The plan is built for a typical winter and tested against dry and snowy ones.`);
+      else if(best.v===bv)match.push(`<b>${l.label}:</b> ✓ the best tested value, ${l.fmt(best.v)}, is what our plan uses.`);
+      else{const pr=rows.find(x=>x.v===bv);match.push(`<b>${l.label}:</b> the best tested value is ${l.fmt(best.v)}, but our plan uses ${l.fmt(bv)}${pr?` (${money(Math.abs(best.s.profit-pr.s.profit))} a season apart)`:""}. ${l.planNote||""}`);}}
+    rows.forEach(x=>{html+=`<tr class="${x===best?"best":""}"><td class="l">${l.label}</td><td>${l.fmt(x.v)}${x.v===l.def?" ("+(l.defWord||"today")+")":""}${plan&&x.v===bv?" (our plan)":""}</td><td>${money(x.s.profit)}</td><td>${money(x.s.profit10)}</td><td>${r1(x.s.orders)}</td><td>${pct(x.s.onTime)}</td><td>${r1(x.s.avgTA)} d</td><td>${pct(x.s.busy)}</td><td>${r1(x.s.lost)}</td></tr>`;});});
+  $("tResults").innerHTML=html+`<tr><td class="l note" colspan="9">Each row is the average of 300 seasons, with the other levers at ${plan?"our plan":"today's values"}. The highlighted row has the best profit while keeping at least 95% of gear on time. A value has to beat the starting value by more than $40 to count, because smaller gaps are luck. For hours, it's the fewest hours that keep 95% on time. Snowstorms get no highlight, because nobody picks the weather.</td></tr>`;
+  $("tMatchWrap").hidden=!plan;$("tMatch").innerHTML=match.map(x=>`<li>${x}</li>`).join("");
+  if(blocks.length===1){lastTest=blocks[0];drawTest(blocks[0]);}}
+let lastTest=null;
+function drawTest({l,rows}){const {g,w,h}=setupCanvas($("chTest"));const x0=60,x1=w-10,y0=14,y1=h-44;const vals=rows.map(r=>r.s.profit);const mn=Math.min(0,...vals),mx=niceMax(Math.max(...vals,1)*1.1);
+  axes(g,x0,y0,x1,y1,mn,mx,v=>money(v));const bw=(x1-x0)/rows.length;rows.forEach((r,i)=>{const Y=v=>y1-(y1-y0)*(v-mn)/(mx-mn);g.fillStyle=r.s.onTime>=.95?"#2f6b52":"#a3432a";g.fillRect(x0+i*bw+bw*.25,Y(Math.max(0,r.s.profit)),bw*.5,Math.abs(Y(r.s.profit)-Y(0)));
+    g.fillStyle="#13202a";g.textAlign="center";g.textBaseline="top";g.fillText(l.fmt(r.v),x0+i*bw+bw/2,y1+6);g.fillStyle="#5b6670";g.fillText(pct(r.s.onTime)+" on time",x0+i*bw+bw/2,y1+22);});}
+$("runTest").onclick=()=>{const id=$("tLever").value;renderTestResults([{l:LEVERS.find(x=>x.id===id),rows:runTest(id)}]);};
+$("runAllTests").onclick=()=>{lastTest=null;renderTestResults(LEVERS.map(l=>({l,rows:runTest(l.id)})));const {g,w,h}=setupCanvas($("chTest"));g.fillStyle="#5b6670";g.fillText("Pick one lever and press Run this lever to see its chart.",10,20);};
+
+/* ---------------- Pricing ---------------- */
+const PRICES=[{id:"ptune",k:"tune",label:"Clean, wax & sharpen",short:"Tune",min:15,max:50,tests:[30,25,35]},
+ {id:"pptex",k:"ptex",label:"P-Tex base repair",short:"P-Tex",min:10,max:40,tests:[20,15,25]},
+ {id:"pepoxy",k:"epoxy",label:"Epoxy top repair",short:"Epoxy",min:10,max:40,tests:[20,15,25]},
+ {id:"ppickup",k:"pickup",label:"Pickup add-on",short:"Pickup",min:0,max:30,tests:[15,10,20]}];
+const PP={};PRICES.forEach(x=>PP[x.id]=PRICE[x.k]);
+let lastPrice=null;
+function buildPrices(){$("prLevers").innerHTML=PRICES.map(x=>`<div class="lever"><div class="top"><label for="pr_${x.id}">${x.label}</label><span class="val" id="prv_${x.id}"></span></div>
+    <input type="range" id="pr_${x.id}" min="${x.min}" max="${x.max}" step="1" value="${PP[x.id]}">
+    <div class="scale"><span>$${x.min}</span><button class="reset" data-prreset="${x.id}">today: $${PRICE[x.k]}</button><span>$${x.max}</span></div></div>`).join("");
+  PRICES.forEach(x=>{const el=$("pr_"+x.id);const upd=()=>{PP[x.id]=+el.value;$("prv_"+x.id).textContent="$"+PP[x.id];};el.addEventListener("input",upd);upd();});
+  document.querySelectorAll("[data-prreset]").forEach(b=>b.addEventListener("click",()=>{const x=PRICES.find(y=>y.id===b.dataset.prreset);setPrice(x.id,PRICE[x.k]);}));}
+function setPrice(id,v){PP[id]=v;$("pr_"+id).value=v;$("prv_"+id).textContent="$"+v;}
+const prBase=()=>{const b=$("prBase").value==="plan"?{...defaults(),...REC_DEFAULT}:defaults();PRICES.forEach(x=>delete b[x.id]);return b;};
+const prBaseName=()=>$("prBase").value==="plan"?"our plan":"today's settings";
+const priceText=pp=>PRICES.map(x=>`${x.short} $${pp[x.id]??PRICE[x.k]}`).join(", ");
+const sgn=v=>(v>=0?"+":"−")+money(Math.abs(v));
+$("resetPrices").onclick=()=>PRICES.forEach(x=>setPrice(x.id,PRICE[x.k]));
+$("runPrices").onclick=()=>{const btn=$("runPrices");btn.disabled=true;$("prInfo").textContent="Running 300 seasons at today's prices and 300 at yours…";
+  setTimeout(()=>{try{const seed=31,N=300,b=prBase(),mine={...PP},changed=PRICES.some(x=>PP[x.id]!==PRICE[x.k]);
+    const T=summarize(many(b,A,N,seed)),Y=summarize(many({...b,...mine},A,N,seed));
+    addTry(`Prices: today's (${prBaseName()})`,b,seed,T);if(changed)addTry(`Prices: ${priceText(mine)} (${prBaseName()})`,b,seed,Y);
+    const row=(lab,a,c,f,good)=>{const df=c-a;const cls=Math.abs(df)<1e-9?"":(good===0?"":(df>0)===(good>0)?"cmp-up":"cmp-down");return `<tr><td class="l">${lab}</td><td>${f(a)}</td><td><b>${f(c)}</b></td><td class="${cls}">${Math.abs(df)<1e-9?"same":(df>0?"+":"−")+f(Math.abs(df))}</td></tr>`;};
+    $("prTable").innerHTML=`<tr><th class="l">Result (300-season average)</th><th>Today's prices</th><th>Your prices</th><th>Difference</th></tr>`+
+      row("Average profit",T.profit,Y.profit,money,1)+row("Bad-year profit (worst 10%)",T.profit10,Y.profit10,money,1)+row("Revenue",T.revenue,Y.revenue,money,1)+
+      row("Paid orders",T.orders,Y.orders,r1,1)+row("Customers lost over price",T.priceLost,Y.priceLost,r1,-1)+row("On-time returns",T.onTime,Y.onTime,pct,1)+row("Share of Jameson's hours used",T.busy,Y.busy,pct,0)+
+      `<tr><td class="l note" colspan="4">Your prices: ${priceText(mine)}. Both columns start from ${prBaseName()} (${settingsText(b)}), with the same seed, so only the prices differ.${changed?"":" These are today's prices, so move a price first."}</td></tr>`;
+    if(changed){const es=[0,A.priceResp,A.priceResp*2,A.priceResp*3],labs=["Customers don't react","Our estimate","2 times our estimate","3 times our estimate"];
+      $("prSens").innerHTML=`<tr><th class="l">Price sensitivity</th><th>Paid orders</th><th>Profit with your prices</th><th>Profit at today's prices</th><th>Difference</th><th class="l">Verdict</th></tr>`+
+        es.map((e,i)=>{const S=i===1?Y:summarize(many({...b,...mine},{...A,priceResp:e},N,seed));const df=S.profit-T.profit;
+          return `<tr><td class="l">${r1(e)} (${labs[i]})</td><td>${r1(S.orders)}</td><td>${money(S.profit)}</td><td>${money(T.profit)}</td><td class="${df>=0?"cmp-up":"cmp-down"}">${sgn(df)}</td><td class="l ${Math.abs(df)<40?"":df>=0?"ok":"no"}">${Math.abs(df)<40?"Too close to call":df>=0?"Your prices win":"Today's prices win"}</td></tr>`;}).join("")+
+        `<tr><td class="l note" colspan="6">A difference smaller than about $40 is too close to call with ${N} seasons.</td></tr>`;}
+    $("prSensWrap").hidden=!changed;
+    $("prInfo").textContent=`Done at ${new Date().toLocaleTimeString()}. Seed ${seed}, ${N} seasons each.`;}finally{btn.disabled=false;}},30);};
+$("testPrices").onclick=()=>{const btn=$("testPrices");btn.disabled=true;$("prInfo").textContent="Testing each service at three prices…";
+  setTimeout(()=>{try{const seed=31,N=300,b=prBase(),T=summarize(many(b,A,N,seed)),rows=[];
+    PRICES.forEach(x=>{const rs=x.tests.map(v=>{const S=v===PRICE[x.k]?T:summarize(many({...b,[x.id]:v},A,N,seed));return{x,v,s:S,df:S.profit-T.profit,isToday:v===PRICE[x.k]};});
+      const pool=rs.filter(r=>r.s.onTime>=.95).length?rs.filter(r=>r.s.onTime>=.95):rs;let best=pool.reduce((a,c)=>c.s.profit>a.s.profit?c:a);const td=rs.find(r=>r.isToday);if(td&&best!==td&&best.df<40)best=td;rs.forEach(r=>r.best=r===best);
+      rs.forEach(r=>{rows.push(r);if(!r.isToday)addTry(`Price test: ${x.short} $${r.v} (${prBaseName()})`,b,seed,r.s);});});
+    $("prEach").innerHTML=`<tr><th class="l">Service</th><th>Price</th><th>Avg profit</th><th>Compared with today's prices</th><th>Paid orders</th><th>Customers lost over price</th><th>On time</th></tr>`+
+      rows.map(r=>`<tr class="${r.best?"best":""}"><td class="l">${r.x.label}</td><td>$${r.v}${r.isToday?" (today)":""}</td><td>${money(r.s.profit)}</td><td class="${r.isToday?"":r.df>=0?"cmp-up":"cmp-down"}">${r.isToday?"–":sgn(r.df)}</td><td>${r1(r.s.orders)}</td><td>${r1(r.s.priceLost)}</td><td>${pct(r.s.onTime)}</td></tr>`).join("")+
+      `<tr><td class="l note" colspan="7">Starting from ${prBaseName()}. The highlighted row in each service is the best profit with at least 95% on time. A price has to beat today's by more than $40 to count, because smaller gaps are luck.</td></tr>`;
+    lastPrice=rows;$("prEachWrap").hidden=false;drawPrice(rows);
+    $("prInfo").textContent=`Done at ${new Date().toLocaleTimeString()}. Seed ${seed}, ${N} seasons each.`;}finally{btn.disabled=false;}},30);};
+function drawPrice(d){const {g,w,h}=setupCanvas($("chPrice"));const x0=64,x1=w-10,y0=14,y1=h-40;const bars=d.filter(r=>!r.isToday);const vals=bars.map(r=>r.df);
+  let mn=Math.min(0,...vals),mx=Math.max(0,...vals);const pad=Math.max(50,(mx-mn)*.15);mn=mn<0?mn-pad:0;mx=mx>0?mx+pad:0;if(mx===mn)mx=mn+100;
+  axes(g,x0,y0,x1,y1,mn,mx,v=>(v>0?"+":"")+money(v));const bw=(x1-x0)/bars.length,Y=v=>y1-(y1-y0)*(v-mn)/(mx-mn);
+  g.strokeStyle="#13202a";g.lineWidth=1;g.beginPath();g.moveTo(x0,Y(0));g.lineTo(x1,Y(0));g.stroke();
+  bars.forEach((r,i)=>{g.fillStyle=r.df>=0?"#2f6b52":"#a3432a";g.fillRect(x0+i*bw+bw*.22,Math.min(Y(0),Y(r.df)),bw*.56,Math.abs(Y(r.df)-Y(0)));
+    g.fillStyle="#13202a";g.textAlign="center";g.textBaseline="top";g.fillText(r.x.short,x0+i*bw+bw/2,y1+6);g.fillStyle="#5b6670";g.fillText("$"+r.v,x0+i*bw+bw/2,y1+21);});}
+
+/* ---------------- Start ---------------- */
+buildLevers();buildPresets();buildAssume();buildPrices();renderTestValues();renderTries();
+const first=(()=>{const p={...P};const r=simulate(p,A,100,true);lastRun={r,p,seed:100};return {r,p};})();
+function redrawPage(pg){
+  if(pg==="run"&&!anim){if(lastRun&&$("kpis").innerHTML){const bd=busiestDay(lastRun.r);drawRack(lastRun.r,bd);}else drawRack(null,-1);}
+  if(pg==="run"&&!anim&&lastRun){if($("kpis").innerHTML){drawCalendar(lastRun.r,SEASON_DAYS);drawWeekly(lastRun.r);drawTurn(lastRun.r,lastRun.p);drawMoney(lastRun.r);}
+    else{drawCalendar(lastRun.r,-1);drawWeekly({weekWork:new Array(26).fill(0),weekCap:lastRun.r.weekCap});drawTurn({dots:[]},lastRun.p);}}
+  if(pg==="many"){if(lastMany)drawHist(lastMany);renderCompare();}
+  if(pg==="sweet"&&lastSweet)drawSweet(lastSweet);
+  if(pg==="whatif"&&lastTest)drawTest(lastTest);
+  if(pg==="prices"&&lastPrice)drawPrice(lastPrice);
+  if(pg==="rec"){renderRecSettings();if(lastRec)drawRec(lastRec);}}
+/* ---------------- Pages ---------------- */
+const PAGES=[["start","Start here"],["run","Run a season"],["many","300 seasons"],["sweet","Sweet spot"],["whatif","What-if tests"],["prices","Pricing"],["check","Check the app"],["rec","Our recommendation"],["assume","Defaults & evidence"],["tries","Your tries"]];
+const SIDE=new Set(["run","many","sweet"]);
+let curPage="start";
+$("tabs").innerHTML=PAGES.map(([id,lab],i)=>`<a href="#${id}" data-go="${id}">${i?`<span class="num">${i}</span>`:""}${lab.replace("&","&amp;")}</a>`).join("")+`<button class="snowbtn" id="snowToggle" aria-pressed="true" title="Turn the falling snow on or off">❄ Snow on</button><button class="snowbtn presbtn" id="presToggle" aria-pressed="false" title="Bigger text for the projector. Left and right arrow keys change pages. Esc exits.">⛶ Present</button>`;
+PAGES.forEach(([id],i)=>{if(i<PAGES.length-1){const nx=PAGES[i+1];const d=document.createElement("div");d.className="next";
+  d.innerHTML=(i>0?`<a class="b" href="#${PAGES[i-1][0]}">← ${PAGES[i-1][1]}</a>`:"")+`<a class="b main" href="#${nx[0]}">Next: ${nx[1]} →</a>`;document.querySelector(`[data-page="${id}"]`).appendChild(d);}});
+function show(id){if(!PAGES.some(p=>p[0]===id))id="start";curPage=id;
+  document.querySelectorAll("[data-page]").forEach(el=>el.hidden=el.dataset.page!==id);
+  document.querySelectorAll("#tabs a").forEach(a=>a.classList.toggle("on",a.dataset.go===id));
+  $("layout").classList.toggle("full",!SIDE.has(id));
+  document.querySelector("header.scene").classList.toggle("compact",id!=="start");
+  window.scrollTo(0,0);requestAnimationFrame(()=>redrawPage(id));}
+window.addEventListener("hashchange",()=>show(location.hash.slice(1)));
+show(location.hash.slice(1)||"start");
+function setPresent(on){document.body.classList.toggle("present",on);const b=$("presToggle");b.setAttribute("aria-pressed",on?"true":"false");b.textContent=on?"⛶ Exit present":"⛶ Present";
+  try{localStorage.setItem("jamo-sim-present",on?"on":"off");}catch(e){}setTimeout(()=>redrawPage(curPage),60);}
+$("presToggle").onclick=()=>setPresent(!document.body.classList.contains("present"));
+try{if(localStorage.getItem("jamo-sim-present")==="on")setPresent(true);}catch(e){}
+document.addEventListener("keydown",e=>{if(!document.body.classList.contains("present"))return;const tag=(e.target.tagName||"").toLowerCase();if(tag==="input"||tag==="select"||tag==="textarea")return;
+  const i=Math.max(0,PAGES.findIndex(x=>x[0]===(location.hash.slice(1)||"start")));
+  if(e.key==="ArrowRight"&&i<PAGES.length-1){location.hash="#"+PAGES[i+1][0];e.preventDefault();}
+  else if(e.key==="ArrowLeft"&&i>0){location.hash="#"+PAGES[i-1][0];e.preventDefault();}
+  else if(e.key==="Escape")setPresent(false);});
+let rz;window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>redrawPage(curPage),200);});
+
+/* ---------------- Moving visuals: falling snow, mountain parallax, count-up numbers ---------------- */
+const REDUCE=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);
+function countUp(root){if(REDUCE)return;root.querySelectorAll(".kpi .n").forEach(el=>{const m=el.textContent.match(/^([^0-9]*)([\d,]+(?:\.\d+)?)(.*)$/);if(!m)return;
+  const end=parseFloat(m[2].replace(/,/g,"")),dec=(m[2].split(".")[1]||"").length,t0=performance.now(),D=900;
+  const tick=now=>{const t=Math.min(1,(now-t0)/D),e=1-Math.pow(1-t,3),v=end*e;
+    el.textContent=m[1]+(dec?v.toFixed(dec):Math.round(v).toLocaleString())+m[3];if(t<1)requestAnimationFrame(tick);else el.textContent=m[0];};requestAnimationFrame(tick);});}
+(function snow(){
+  const cv=document.createElement("canvas");cv.id="snow";cv.setAttribute("aria-hidden","true");document.body.appendChild(cv);
+  const ctx=cv.getContext("2d");let W=0,H=0,base=60,boost=0,target=0,on=true,raf=null,scrollV=0,lastY=window.scrollY;
+  try{if(localStorage.getItem("jamo-sim-snow")==="off")on=false;}catch(e){}
+  if(REDUCE)on=false;
+  const flakes=[];const hdr=document.querySelector("header.scene");
+  const make=top=>({x:Math.random()*W,y:top?-10-Math.random()*H*.3:Math.random()*H,r:1+Math.random()*2.8,v:.35+Math.random()*.9,w:Math.random()*6.28,ws:.006+Math.random()*.018,a:.55+Math.random()*.4});
+  function size(){const dpr=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
+    base=Math.max(90,Math.min(280,Math.round(W*H/7000)));while(flakes.length<1300)flakes.push(make(false));}
+  function frame(){boost+=(target-boost)*.04;scrollV*=.9;const n=Math.min(1300,Math.round(base*(.4+.06*P.snow)*(1+2*boost))),wind=Math.sin(performance.now()/4000)*.3+boost*1.2;
+    ctx.clearRect(0,0,W,H);const hb=hdr?hdr.getBoundingClientRect().bottom-30:0;
+    for(let i=0;i<n;i++){const f=flakes[i];f.w+=f.ws;f.y+=f.v*(1+boost*1.6)+scrollV*f.r*.12;f.x+=Math.sin(f.w)*.45+wind*f.r*.35;
+      if(f.y>H+8||f.x<-20||f.x>W+20)Object.assign(f,make(true),{x:Math.random()*(W+40)-20});
+      ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,6.283);
+      if(f.y<hb){ctx.fillStyle=`rgba(255,255,255,${f.a})`;ctx.fill();}
+      else{ctx.fillStyle=`rgba(118,156,194,${.8*f.a})`;ctx.fill();ctx.lineWidth=.8;ctx.strokeStyle=`rgba(255,255,255,${.9*f.a})`;ctx.stroke();}}
+    raf=requestAnimationFrame(frame);}
+  function start(){if(raf||!on)return;cv.style.display="block";raf=requestAnimationFrame(frame);}
+  function stop(){if(raf)cancelAnimationFrame(raf);raf=null;ctx.clearRect(0,0,W,H);cv.style.display="none";}
+  window.snowStorm=lvl=>{target=Math.max(0,Math.min(1,lvl));};
+  window.addEventListener("resize",size);
+  window.addEventListener("scroll",()=>{const y=window.scrollY;scrollV=Math.max(-12,Math.min(12,scrollV+(y-lastY)*.15));lastY=y;},{passive:true});
+  document.addEventListener("visibilitychange",()=>{document.hidden?stop():start();});
+  const btn=$("snowToggle");const label=()=>{btn.textContent=on?"❄ Snow on":"❄ Snow off";btn.setAttribute("aria-pressed",on?"true":"false");};
+  btn.onclick=()=>{on=!on;try{localStorage.setItem("jamo-sim-snow",on?"on":"off");}catch(e){}label();on?start():stop();};
+  size();label();on?start():stop();
+})();
+(function parallax(){if(REDUCE)return;const layers=[...document.querySelectorAll(".range .layer")];let ticking=false;
+  const apply=()=>{ticking=false;const y=window.scrollY;if(y>900)return;layers.forEach(l=>{const d=parseFloat(l.dataset.depth||0);l.style.transform=`translateY(${(y*d).toFixed(1)}px)`;});};
+  window.addEventListener("scroll",()=>{if(!ticking){ticking=true;requestAnimationFrame(apply);}},{passive:true});})();
+</script>
+</body>
+</html>
