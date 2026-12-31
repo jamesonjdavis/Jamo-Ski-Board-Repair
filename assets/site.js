@@ -14,9 +14,9 @@
     { id: "hot", name: "It's Kind of Hot Today", temp: "25–39°F", price: 5 },
     { id: "rocks", name: "Watch Out for Rocks", temp: "32–50°F", price: 5 }
   ];
-  // The Ultra is the only package. Packages are priced per pair of skis or per snowboard.
+  // The Bundle is the only package. Packages are priced per pair of skis or per snowboard.
   var PACKAGES = [
-    { id: "ultra", name: "The Ultra", price: 60, includes: ["tune", "ptex", "epoxy"], blurb: "Everything I do, in one tune. Clean, wax, sharpen and fix the base and top.", feature: true }
+    { id: "ultra", name: "The Bundle", price: 60, includes: ["tune", "ptex", "epoxy"], blurb: "Everything I do, in one tune. Clean, wax, sharpen and fix the base and top.", feature: true }
   ];
   var SEASON = 100;
   var PICKUP = 20;

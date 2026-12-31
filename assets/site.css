@@ -200,7 +200,7 @@ a:hover > .arrow, button:hover > .arrow, a:hover .arrow { transform: translateX(
 .field.wax-pick select { padding-left: 2.5rem; }
 .wax-pick::after { content: ""; position: absolute; left: .95rem; bottom: 1.1rem; width: .9rem; height: .9rem; border-radius: 50%; background: var(--w); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .16); pointer-events: none; transition: background-color .3s var(--ease); }
 
-/* Packages: a wide dark Ultra beside a narrower paper card. */
+/* Packages: a wide dark Bundle beside a narrower paper card. */
 .pkgs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; align-items: stretch; }
 .pkg { border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); padding: clamp(1.75rem, 3.5vw, 3rem); display: flex; flex-direction: column; gap: 1.5rem; transition: border-color .3s var(--ease), box-shadow .4s var(--ease); }
 .pkg:hover { border-color: var(--line-strong); box-shadow: var(--soft); }
