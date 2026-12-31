@@ -50,7 +50,7 @@
   function names(ids) { return ids.map(function (id) { return byId[id].name; }).join(", "); }
 
   // Old links to sections of the one-page site (like /#book) go to the new pages.
-  if ($("hours") && /^#(quote|photos|book)$/.test(location.hash)) { location.replace(location.hash.slice(1) + ".html" + location.search); return; }
+  if (document.querySelector(".hero-panel") && /^#(quote|photos|book)$/.test(location.hash)) { location.replace(location.hash.slice(1) + ".html" + location.search); return; }
 
   // The quote is saved in this browser so it carries from the Quote page to the Book page.
   var KEY = "jamo-quote", CODE_KEY = "jamo-code", booked = false;

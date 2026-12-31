@@ -138,12 +138,12 @@ a:hover > .arrow, button:hover > .arrow, a:hover .arrow { transform: translateX(
 .sky-name { min-width: 3.6rem; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* Home hero: copy on paper, a dark panel with shop hours and falling snow beside it. */
+/* Home hero: copy on paper, a dark pickup panel and falling snow beside it. */
 .hero { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(2.5rem, 6vw, 6rem); align-items: end; padding-block: clamp(3.5rem, 8vw, 7rem) clamp(3rem, 6vw, 5rem); }
 .hero-copy { display: grid; gap: 1.75rem; }
 .hero h1 { max-width: 11ch; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.75rem; margin-top: .5rem; }
-.hero-panel { position: relative; overflow: hidden; background: var(--block); color: var(--on-block); border-radius: var(--radius); padding: clamp(1.75rem, 3vw, 2.5rem); display: flex; flex-direction: column; gap: 1.25rem; min-height: 27rem; }
+.hero-panel { position: relative; overflow: hidden; background: var(--block); color: var(--on-block); border-radius: var(--radius); padding: clamp(1.75rem, 3vw, 2.5rem); display: flex; flex-direction: column; gap: 1.25rem; min-height: 16rem; }
 .hero-panel > :not(.ridge) { position: relative; z-index: 1; }
 .ridge { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 6rem; z-index: 0; stroke: var(--block-line); fill: none; stroke-width: 1; }
 .panel-label { font: 500 var(--t-xs)/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--on-block-muted); }
@@ -398,7 +398,7 @@ body:has(.scene) .site-header { background: var(--sky-top); border-bottom-color:
 @media (max-width: 900px) {
   .hero, .split, .head-row, .builder, .pkgs { grid-template-columns: minmax(0, 1fr); }
   .split-head, .side, .ticket { position: static; }
-  .hero-panel { min-height: 23rem; }
+  .hero-panel { min-height: 14rem; }
   .foot { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .foot-name { grid-column: 1 / -1; }
 }
