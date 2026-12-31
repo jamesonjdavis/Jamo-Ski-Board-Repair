@@ -76,9 +76,9 @@
         <div class="field"><label for="b-time">Time window</label><select id="b-time"></select></div>
       </div>
       <div class="field"><label for="b-how">Drop-off or pickup?</label>
-        <select id="b-how"><option value="drop">I'll drop it off</option><option value="pickup">Pick it up from me ($15)</option></select>
+        <select id="b-how"><option value="drop">I'll drop it off</option><option value="pickup" data-home="Pick it up from me ($20)">Pick it up from me ($15)</option></select>
       </div>
-      <div class="field" id="addr-field" hidden><label for="b-addr">Pickup address in Boulder</label><input id="b-addr" autocomplete="street-address"></div>
+      <div class="field" id="addr-field" hidden><label for="b-addr">Pickup address <span data-home="in Boulder">in the Evergreen area</span></label><input id="b-addr" autocomplete="street-address"></div>
       <div class="field"><label for="b-ref">Referral or promo code <span class="fine">(optional)</span></label><input id="b-ref" autocomplete="off" autocapitalize="characters"></div>
       <div class="field"><label for="b-heard">How did you hear about us? <span class="fine">(optional)</span></label>
         <select id="b-heard">
@@ -122,7 +122,7 @@
 <footer>
   <div class="wrap foot">
     <p class="foot-name">Jamo's Ski &amp; Snowboard Repair</p>
-    <div><h4>Visit</h4><ul><li>Boulder, Colorado</li><li>Pickup inside city limits</li></ul></div>
+    <div><h4>Visit</h4><ul><li>Boulder, Colorado</li><li data-home="Pickup inside city limits">Pickup in the Evergreen area</li></ul></div>
     <div><h4>Contact</h4><ul><li><a href="sms:+17205458843">Text 720-545-8843</a></li><li><a href="tel:+17205458843">Call 720-545-8843</a></li></ul></div>
     <div><h4>Pages</h4><ul><li><a href="quote.html">Quote</a></li><li><a href="snow.html">Snow report</a></li><li><a href="photos.html">Photos</a></li><li><a href="book.html">Book</a></li><li><a href="./#faq">FAQ</a></li></ul></div>
   </div>

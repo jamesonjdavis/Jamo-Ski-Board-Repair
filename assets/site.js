@@ -19,7 +19,13 @@
     { id: "ultra", name: "The Bundle", price: 60, includes: ["tune", "ptex", "epoxy"], blurb: "Everything I do, in one tune. Clean, wax, sharpen and fix the base and top.", feature: true }
   ];
   var SEASON = 100;
-  var PICKUP = 15;
+  // Away in Evergreen until Jan 7, 2027 (Denver time): pickup is $15 there. From then on it's back to Boulder at $20.
+  // Text that changes carries the Boulder wording in data-home; prices sit in data-pickup.
+  var BACK_HOME = Date.parse("2027-01-07T00:00:00-07:00");
+  var AWAY = Date.now() < BACK_HOME;
+  var PICKUP = AWAY ? 15 : 20;
+  if (!AWAY) document.querySelectorAll("[data-home]").forEach(function (el) { el.textContent = el.getAttribute("data-home"); });
+  document.querySelectorAll("[data-pickup]").forEach(function (el) { el.textContent = "$" + PICKUP; });
   var PHONE = "+17205458843";
   // Paste the Google Apps Script web app URL here to turn on online booking and photo sending.
   // While it's empty, the forms fall back to "text it to Jamo".
