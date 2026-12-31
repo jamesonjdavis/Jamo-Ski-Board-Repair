@@ -17,7 +17,7 @@
   // Packages are priced per pair of skis or per snowboard.
   var PACKAGES = [
     { id: "ultra", name: "The Ultra", price: 60, includes: ["tune", "ptex", "epoxy"], blurb: "Everything I do, in one tune. Clean, wax, sharpen and fix the base and top.", feature: true },
-    { id: "opener", name: "Season Opener", price: 25, includes: ["tune"], blurb: "Start the season fast: a full clean, a hot wax and sharp edges." }
+    { id: "opener", name: "Season Opener", price: 30, includes: ["tune"], blurb: "Start the season fast: a full clean, a hot wax and sharp edges." }
   ];
   var SEASON = 100;
   var PICKUP = 20;
@@ -157,8 +157,8 @@
   if ($("pkgs")) {
     $("pkgs").innerHTML = PACKAGES.map(function (p) {
       var value = sum(p.includes);
-      return '<article class="pkg' + (p.feature ? " feature" : "") + '"><div class="pkg-top"><h3>' + p.name + '</h3><span class="tag">Save ' + money(value - p.price) + "</span></div>" +
-        '<p class="pkg-price"><strong>' + money(p.price) + "</strong><span><s>" + money(value) + "</s> value</span></p>" +
+      return '<article class="pkg' + (p.feature ? " feature" : "") + '"><div class="pkg-top"><h3>' + p.name + '</h3>' + (value > p.price ? '<span class="tag">Save ' + money(value - p.price) + "</span>" : "") + "</div>" +
+        '<p class="pkg-price"><strong>' + money(p.price) + "</strong>" + (value > p.price ? "<span><s>" + money(value) + "</s> value</span>" : "") + "</p>" +
         "<p>" + p.blurb + '</p><ul class="ticks">' + p.includes.map(function (id) { return "<li>" + byId[id].name + "</li>"; }).join("") + "<li>Universal wax</li></ul>" +
         '<button type="button" class="btn ' + (p.feature ? "btn-primary" : "btn-line") + '" data-pkg="' + p.id + '">Add to my quote ' + ARROW + "</button></article>";
     }).join("");
