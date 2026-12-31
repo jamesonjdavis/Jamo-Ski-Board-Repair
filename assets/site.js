@@ -3,7 +3,7 @@
   // Prices confirmed by Jamo, Oct 2026. Change them here and every page updates.
   var SERVICES = [
     { id: "tune", name: "Clean, wax & sharpen", price: 30, why: "Strips old wax and dirt, hot waxes by hand in the wax you pick, and sharpens the edges for grip on hardpack and ice." },
-    { id: "ptex", name: "Base repair (P-Tex)", price: 20, why: "Fills scratches and gouges in the base." },
+    { id: "ptex", name: "Base repair (P-Tex)", price: 30, why: "Fills scratches and gouges in the base." },
     { id: "epoxy", name: "Top layer repair (epoxy)", price: 20, why: "Seals chips and cracks in the top so water stays out of the core." }
   ];
   // Wax choices for anything that gets waxed. Set a price to charge extra for a wax.
@@ -16,7 +16,7 @@
   ];
   // Packages are priced per pair of skis or per snowboard.
   var PACKAGES = [
-    { id: "ultra", name: "The Ultra", price: 50, includes: ["tune", "ptex", "epoxy"], blurb: "Everything I do, in one tune. Clean, wax, sharpen and fix the base and top.", feature: true },
+    { id: "ultra", name: "The Ultra", price: 60, includes: ["tune", "ptex", "epoxy"], blurb: "Everything I do, in one tune. Clean, wax, sharpen and fix the base and top.", feature: true },
     { id: "opener", name: "Season Opener", price: 25, includes: ["tune"], blurb: "Start the season fast: a full clean, a hot wax and sharp edges." }
   ];
   var SEASON = 100;
