@@ -16,7 +16,7 @@
   ];
   // The Bundle is the only package. Packages are priced per pair of skis or per snowboard.
   var PACKAGES = [
-    { id: "ultra", name: "The Bundle", price: 60, includes: ["tune", "ptex", "epoxy"], blurb: "Everything I do, in one tune. Clean, wax, sharpen and fix the base and top.", feature: true, badge: "Most popular" }
+    { id: "ultra", name: "The Bundle", price: 50, includes: ["tune", "ptex", "epoxy"], blurb: "Everything I do, in one tune. Clean, wax, sharpen and fix the base and top.", feature: true, badge: "Most popular" }
   ];
   var SEASON = 100;
   // In Evergreen through Jan 7, 2027 (Denver time): pickup is $15 there. From Jan 8 on it's back to Boulder at $20.
