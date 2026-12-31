@@ -3,7 +3,7 @@
   // Prices confirmed by Jamo, Oct 2026. Change them here and every page updates.
   var SERVICES = [
     { id: "tune", name: "Clean, wax & sharpen", price: 30, why: "Strips old wax and dirt, hot waxes by hand in the wax you pick, and sharpens the edges for grip on hardpack and ice." },
-    { id: "ptex", name: "Base repair (P-Tex)", price: 30, why: "Fills scratches and gouges in the base." },
+    { id: "ptex", name: "Base repair (P-Tex)", price: 20, why: "Fills scratches and gouges in the base." },
     { id: "epoxy", name: "Top layer repair (epoxy)", price: 20, why: "Seals chips and cracks in the top so water stays out of the core." }
   ];
   // Wax choices for anything that gets waxed. Set a price to charge extra for a wax.

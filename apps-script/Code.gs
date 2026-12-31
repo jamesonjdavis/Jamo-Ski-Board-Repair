@@ -441,7 +441,7 @@ button{padding:8px 14px;border:0;border-radius:4px;font:inherit;cursor:pointer}
 <button class="save" id="save" type="button" onclick="save()">Save and send confirmation text</button>
 <div id="msg"></div>
 <script>
-var SERVICES=[["Clean, wax & sharpen",30,1],["P-Tex base repair",30,0],["Epoxy top repair",20,0],["The Bundle (everything)",50,1],["Season Pass",100,1]];
+var SERVICES=[["Clean, wax & sharpen",30,1],["P-Tex base repair",20,0],["Epoxy top repair",20,0],["The Bundle (everything)",50,1],["Season Pass",100,1]];
 var WAXES=[["Universal wax",0],["Bone Chilling Cold 0-14F wax",5],["It's Kinda Cold Out Today 10-21F wax",5],["It's Kind of Hot Today 25-39F wax",5],["Watch Out for Rocks 32-50F wax",5]];
 var $=function(id){return document.getElementById(id)};
 function opts(list){return list.map(function(o,i){return '<option value="'+i+'">'+o[0]+(o[1]?' ($'+o[1]+')':'')+'</option>'}).join('')}
