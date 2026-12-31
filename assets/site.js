@@ -14,13 +14,18 @@
     { id: "hot", name: "It's Kind of Hot Today", temp: "25–39°F", price: 5 },
     { id: "rocks", name: "Watch Out for Rocks", temp: "32–50°F", price: 5 }
   ];
-  // Packages are priced per pair of skis or per snowboard.
+  // The Bundle is the only package. Packages are priced per pair of skis or per snowboard.
   var PACKAGES = [
-    { id: "ultra", name: "The Ultra", price: 50, includes: ["tune", "ptex", "epoxy"], blurb: "Everything I do, in one tune. Clean, wax, sharpen and fix the base and top.", feature: true },
-    { id: "opener", name: "Season Opener", price: 25, includes: ["tune"], blurb: "Start the season fast: a full clean, a hot wax and sharp edges." }
+    { id: "ultra", name: "The Bundle", price: 50, includes: ["tune", "ptex", "epoxy"], blurb: "Everything I do, in one tune. Clean, wax, sharpen and fix the base and top.", feature: true, badge: "Most popular" }
   ];
   var SEASON = 100;
-  var PICKUP = 20;
+  // In Evergreen through Jan 7, 2027 (Denver time): pickup is $15 there. From Jan 8 on it's back to Boulder at $20.
+  // Text that changes carries the Boulder wording in data-home; prices sit in data-pickup.
+  var BACK_HOME = Date.parse("2027-01-08T00:00:00-07:00");
+  var AWAY = Date.now() < BACK_HOME;
+  var PICKUP = AWAY ? 15 : 20;
+  if (!AWAY) document.querySelectorAll("[data-home]").forEach(function (el) { el.textContent = el.getAttribute("data-home"); });
+  document.querySelectorAll("[data-pickup]").forEach(function (el) { el.textContent = "$" + PICKUP; });
   var PHONE = "+17205458843";
   // Paste the Google Apps Script web app URL here to turn on online booking and photo sending.
   // While it's empty, the forms fall back to "text it to Jamo".
@@ -157,8 +162,8 @@
   if ($("pkgs")) {
     $("pkgs").innerHTML = PACKAGES.map(function (p) {
       var value = sum(p.includes);
-      return '<article class="pkg' + (p.feature ? " feature" : "") + '"><div class="pkg-top"><h3>' + p.name + '</h3><span class="tag">Save ' + money(value - p.price) + "</span></div>" +
-        '<p class="pkg-price"><strong>' + money(p.price) + "</strong><span><s>" + money(value) + "</s> value</span></p>" +
+      return '<article class="pkg' + (p.feature ? " feature" : "") + '"><div class="pkg-top"><h3>' + p.name + '</h3><span class="pkg-tags">' + (p.badge ? '<span class="tag">' + p.badge + "</span>" : "") + (value > p.price ? '<span class="tag">Save ' + money(value - p.price) + "</span>" : "") + "</span></div>" +
+        '<p class="pkg-price"><strong>' + money(p.price) + "</strong>" + (value > p.price ? "<span><s>" + money(value) + "</s> value</span>" : "") + "</p>" +
         "<p>" + p.blurb + '</p><ul class="ticks">' + p.includes.map(function (id) { return "<li>" + byId[id].name + "</li>"; }).join("") + "<li>Universal wax</li></ul>" +
         '<button type="button" class="btn ' + (p.feature ? "btn-primary" : "btn-line") + '" data-pkg="' + p.id + '">Add to my quote ' + ARROW + "</button></article>";
     }).join("");
