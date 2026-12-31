@@ -19,7 +19,7 @@
     { id: "ultra", name: "The Bundle", price: 60, includes: ["tune", "ptex", "epoxy"], blurb: "Everything I do, in one tune. Clean, wax, sharpen and fix the base and top.", feature: true }
   ];
   var SEASON = 100;
-  var PICKUP = 20;
+  var PICKUP = 15;
   var PHONE = "+17205458843";
   // Paste the Google Apps Script web app URL here to turn on online booking and photo sending.
   // While it's empty, the forms fall back to "text it to Jamo".

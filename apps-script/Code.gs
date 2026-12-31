@@ -426,7 +426,7 @@ button{padding:8px 14px;border:0;border-radius:4px;font:inherit;cursor:pointer}
 <div><label for="time">Time</label><input id="time" type="time" step="900"></div></div>
 <label>Gear and services</label><div id="items"></div>
 <button class="add" type="button" onclick="addItem()">+ Add another pair or board</button>
-<label class="check"><input id="pickup" type="checkbox" onchange="pickupChanged()"> Pickup &amp; drop-off (+$20)</label>
+<label class="check"><input id="pickup" type="checkbox" onchange="pickupChanged()"> Pickup &amp; drop-off (+$15)</label>
 <div id="addr-box" hidden><label for="addr">Pickup address</label><input id="addr"></div>
 <label for="total">Total before any code <span class="fine">(fills in by itself, change it if you agreed on a different price)</span></label>
 <input id="total" type="number" min="0" step="0.01" oninput="this.dataset.edited=1">
@@ -462,7 +462,7 @@ function lines(){
     var price=s[1]+(s[2]?w[1]:0);
     out.push({text:'- '+d.querySelector('.gear').value+': '+s[0]+(s[2]?', '+w[0]:'')+' ('+money(price)+')',price:price});
   });
-  if($('pickup').checked)out.push({text:'- Pickup & dropoff ($20)',price:20});
+  if($('pickup').checked)out.push({text:'- Pickup & dropoff ($15)',price:15});
   return out;
 }
 function update(){if(!$('total').dataset.edited)$('total').value=lines().reduce(function(a,l){return a+l.price},0)}
