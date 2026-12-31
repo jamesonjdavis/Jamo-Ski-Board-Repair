@@ -207,6 +207,7 @@ a:hover > .arrow, button:hover > .arrow, a:hover .arrow { transform: translateX(
 .pkg.feature { background: var(--alpine-block); color: var(--on-block); border-color: var(--alpine-block); }
 .pkg:not(.feature) { background: var(--glow-tint); border-color: var(--glow-line); }
 .pkg:not(.feature) .tag { color: var(--glow); }
+.pkg-tags { display: flex; flex-wrap: wrap; gap: .5rem; }
 .pkg-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
 .pkg h3 { font: 600 var(--t-3)/1.05 var(--display); letter-spacing: -.015em; }
 .tag { font: 500 var(--t-xs)/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; padding: .45rem .7rem; border: 1px solid currentColor; border-radius: 999px; }

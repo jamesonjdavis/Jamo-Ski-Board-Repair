@@ -16,12 +16,12 @@
   ];
   // The Bundle is the only package. Packages are priced per pair of skis or per snowboard.
   var PACKAGES = [
-    { id: "ultra", name: "The Bundle", price: 60, includes: ["tune", "ptex", "epoxy"], blurb: "Everything I do, in one tune. Clean, wax, sharpen and fix the base and top.", feature: true }
+    { id: "ultra", name: "The Bundle", price: 60, includes: ["tune", "ptex", "epoxy"], blurb: "Everything I do, in one tune. Clean, wax, sharpen and fix the base and top.", feature: true, badge: "Most popular" }
   ];
   var SEASON = 100;
-  // Away in Evergreen until Jan 7, 2027 (Denver time): pickup is $15 there. From then on it's back to Boulder at $20.
+  // In Evergreen through Jan 7, 2027 (Denver time): pickup is $15 there. From Jan 8 on it's back to Boulder at $20.
   // Text that changes carries the Boulder wording in data-home; prices sit in data-pickup.
-  var BACK_HOME = Date.parse("2027-01-07T00:00:00-07:00");
+  var BACK_HOME = Date.parse("2027-01-08T00:00:00-07:00");
   var AWAY = Date.now() < BACK_HOME;
   var PICKUP = AWAY ? 15 : 20;
   if (!AWAY) document.querySelectorAll("[data-home]").forEach(function (el) { el.textContent = el.getAttribute("data-home"); });
@@ -162,7 +162,7 @@
   if ($("pkgs")) {
     $("pkgs").innerHTML = PACKAGES.map(function (p) {
       var value = sum(p.includes);
-      return '<article class="pkg' + (p.feature ? " feature" : "") + '"><div class="pkg-top"><h3>' + p.name + '</h3>' + (value > p.price ? '<span class="tag">Save ' + money(value - p.price) + "</span>" : "") + "</div>" +
+      return '<article class="pkg' + (p.feature ? " feature" : "") + '"><div class="pkg-top"><h3>' + p.name + '</h3><span class="pkg-tags">' + (p.badge ? '<span class="tag">' + p.badge + "</span>" : "") + (value > p.price ? '<span class="tag">Save ' + money(value - p.price) + "</span>" : "") + "</span></div>" +
         '<p class="pkg-price"><strong>' + money(p.price) + "</strong>" + (value > p.price ? "<span><s>" + money(value) + "</s> value</span>" : "") + "</p>" +
         "<p>" + p.blurb + '</p><ul class="ticks">' + p.includes.map(function (id) { return "<li>" + byId[id].name + "</li>"; }).join("") + "<li>Universal wax</li></ul>" +
         '<button type="button" class="btn ' + (p.feature ? "btn-primary" : "btn-line") + '" data-pkg="' + p.id + '">Add to my quote ' + ARROW + "</button></article>";
